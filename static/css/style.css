@@ -2898,3 +2898,117 @@ body::after {
     .stat-card::before { display: none; }
     .chart-image-wrapper:hover { transform: none; }
 }
+
+
+/* ==========================================
+   THEME OVERRIDE — MIDNIGHT NAVY / ELECTRIC BLUE / PURPLE
+   Preserve the existing 3D layout and interactions.
+========================================== */
+:root {
+    --primary: #5b8cff;
+    --primary-dark: #3568e8;
+    --accent: #a78bfa;
+    --accent-secondary: #7c5cff;
+    --3d-line: rgba(116, 151, 255, .22);
+}
+body {
+    background-color: #070d1c;
+    background-image:
+        radial-gradient(ellipse at 12% 8%, rgba(55, 103, 230, .18), transparent 34%),
+        radial-gradient(ellipse at 88% 18%, rgba(124, 92, 255, .15), transparent 32%),
+        linear-gradient(145deg, #070d1c, #0b1428 55%, #10132b);
+}
+.welcome-section, .panel, .dataset-section, .result-panel,
+.stat-card, .generated-chart-section {
+    border-color: rgba(116, 151, 255, .22);
+}
+.welcome-section {
+    background: linear-gradient(135deg, rgba(24, 43, 83, .96), rgba(28, 25, 67, .94));
+    box-shadow: 0 24px 55px rgba(0,0,0,.28), 0 0 35px rgba(76,112,255,.09);
+}
+.upload-area {
+    border-color: rgba(91, 140, 255, .58);
+    background: linear-gradient(145deg, rgba(18, 35, 68, .94), rgba(18, 25, 55, .94));
+}
+.upload-area::before {
+    background: linear-gradient(90deg, transparent, rgba(167,139,250,.13), transparent);
+}
+.upload-area:hover, .upload-area.is-dragover {
+    border-color: #8b9fff;
+    background: linear-gradient(145deg, rgba(28, 51, 96, .98), rgba(35, 30, 78, .98));
+    box-shadow: 0 22px 40px rgba(0,0,0,.25), 0 0 0 4px rgba(91,140,255,.1);
+}
+.upload-icon, .chart-info-icon, .stat-icon {
+    color: #a9baff;
+    background: linear-gradient(145deg, rgba(91,140,255,.24), rgba(124,92,255,.2));
+    border-color: rgba(139,159,255,.28);
+}
+.primary-button, .download-chart-button {
+    color: #fff;
+    background: linear-gradient(135deg, #78a4ff, #527dff 58%, #795cff);
+    border: 1px solid rgba(183,198,255,.5);
+    box-shadow: 0 9px 0 #354da8, 0 14px 24px rgba(76,112,255,.22), inset 0 1px rgba(255,255,255,.4);
+}
+.primary-button:hover, .download-chart-button:hover {
+    color: #fff;
+    background: linear-gradient(135deg, #9abaff, #6c91ff 58%, #987cff);
+    box-shadow: 0 12px 0 #354da8, 0 20px 30px rgba(76,112,255,.28);
+}
+.primary-button:active, .download-chart-button:active {
+    box-shadow: 0 3px 0 #354da8, 0 8px 14px rgba(76,112,255,.18);
+}
+.stat-card {
+    background:
+        radial-gradient(circle at 92% 8%, rgba(124,92,255,.16), transparent 34%),
+        linear-gradient(145deg, rgba(27, 43, 83, .97), rgba(13, 24, 51, .97));
+}
+.field-group input:focus, .field-group select:focus, .field-group textarea:focus {
+    border-color: #789bff;
+    box-shadow: 0 0 0 3px rgba(91,140,255,.14), 0 8px 22px rgba(0,0,0,.12);
+}
+.aggregation-info, .chart-info, .phase-notice, .info-card {
+    border-color: rgba(139,159,255,.2);
+}
+.chart-info {
+    background:
+        radial-gradient(circle at 0% 50%, rgba(124,92,255,.16), transparent 38%),
+        linear-gradient(145deg, rgba(26,43,82,.96), rgba(15,25,53,.96));
+}
+.chart-info-icon { color: #b5a2ff; }
+.data-table tbody tr:hover { background: rgba(91,140,255,.09); }
+.result-panel {
+    border-color: rgba(124,92,255,.32);
+    background:
+        radial-gradient(ellipse at 100% 0%, rgba(124,92,255,.13), transparent 35%),
+        linear-gradient(145deg, rgba(20, 34, 68, .96), rgba(9, 20, 43, .96));
+}
+.result-panel .success-badge {
+    color: #b6c5ff;
+    background: rgba(91,140,255,.14);
+    border-color: rgba(139,159,255,.28);
+    box-shadow: 0 0 18px rgba(91,140,255,.08);
+}
+.result-panel .info-card::after { border-color: rgba(167,139,250,.2); }
+.result-panel .info-card:hover {
+    border-color: rgba(139,159,255,.48);
+    box-shadow: 0 17px 28px rgba(0,0,0,.23), 0 0 18px rgba(91,140,255,.08);
+}
+.result-panel .result-count {
+    color: #c4cfff;
+    background: rgba(91,112,190,.18);
+    border-color: rgba(139,159,255,.24);
+}
+.result-panel .result-count strong {
+    color: #a9baff;
+    text-shadow: 0 0 14px rgba(91,140,255,.24);
+}
+.result-panel .data-table tbody tr:hover { background: rgba(91,140,255,.08); }
+.result-panel .generated-chart-section {
+    background:
+        radial-gradient(ellipse at 100% 0%, rgba(124,92,255,.12), transparent 38%),
+        linear-gradient(145deg, rgba(22, 36, 73, .97), rgba(10, 21, 46, .97));
+    border-color: rgba(139,159,255,.25);
+}
+@media (max-width: 900px) {
+    .sidebar { background: #0a1530; }
+}
