@@ -11,7 +11,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY
 # ==================================================
 
-DEBUG = os.getenv("DEBUG", "False").strip().lower() in {"1", "true", "yes", "on"}
+# Local development works out of the box. Vercel deployments remain in
+# production mode unless DEBUG is explicitly enabled in the environment.
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+DEBUG = os.getenv(
+    "DEBUG",
+    "False" if IS_VERCEL else "True",
+).strip().lower() in {"1", "true", "yes", "on"}
 
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
