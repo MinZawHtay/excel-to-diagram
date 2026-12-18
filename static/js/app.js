@@ -344,3 +344,71 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 });
+
+
+/* ==========================================
+   3D MOTION / SCROLL REVEAL
+   Progressive enhancement only
+========================================== */
+document.addEventListener("DOMContentLoaded", function () {
+    const reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduceMotion) return;
+
+    document.body.classList.add("motion-ready");
+
+    const revealTargets = document.querySelectorAll(
+        ".panel, .dataset-section, .generated-chart-section, .page-footer"
+    );
+
+    revealTargets.forEach(function (element, index) {
+        element.classList.add("reveal-on-scroll");
+        element.style.transitionDelay = (index % 3) * 70 + "ms";
+    });
+
+    if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(function (entries, currentObserver) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("is-visible");
+                    currentObserver.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.08,
+            rootMargin: "0px 0px -35px 0px"
+        });
+
+        revealTargets.forEach(function (element) {
+            observer.observe(element);
+        });
+    } else {
+        revealTargets.forEach(function (element) {
+            element.classList.add("is-visible");
+        });
+    }
+
+    // Subtle pointer tilt for the hero only; disabled on touch layouts.
+    const hero = document.querySelector(".welcome-section");
+    const finePointer = window.matchMedia &&
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    if (hero && finePointer) {
+        hero.addEventListener("pointermove", function (event) {
+            const rect = hero.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            const rotateY = (x - 0.5) * 5;
+            const rotateX = (0.5 - y) * 4;
+
+            hero.style.transform =
+                "perspective(1000px) rotateX(" + rotateX +
+                "deg) rotateY(" + rotateY + "deg) translateY(-2px)";
+        });
+
+        hero.addEventListener("pointerleave", function () {
+            hero.style.transform = "";
+        });
+    }
+});
