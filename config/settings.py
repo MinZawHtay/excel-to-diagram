@@ -1,4 +1,5 @@
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -12,10 +13,24 @@ SECRET_KEY = 'django-insecure-change-this-for-development'
 
 DEBUG = True
 
+# Allow local development and Vercel deployment/preview domains.
+# You can override this with a comma-separated ALLOWED_HOSTS environment variable.
 ALLOWED_HOSTS = [
     '127.0.0.1',
     'localhost',
+    '.vercel.app',
 ]
+
+ALLOWED_HOSTS += [
+    host.strip()
+    for host in os.getenv('ALLOWED_HOSTS', '').split(',')
+    if host.strip()
+]
+
+# Vercel provides the current deployment hostname without the scheme.
+vercel_url = os.getenv('VERCEL_URL')
+if vercel_url:
+    ALLOWED_HOSTS.append(vercel_url)
 
 
 # ==================================================
