@@ -301,3 +301,46 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
 });
+
+
+/* ==========================================
+   DRAG & DROP DATASET UPLOAD
+========================================== */
+document.addEventListener("DOMContentLoaded", function () {
+    const fileInput = document.getElementById("id_file");
+    const uploadArea = document.querySelector(".upload-area");
+    const fileName = document.getElementById("file-name");
+
+    if (!fileInput || !uploadArea) return;
+
+    ["dragenter", "dragover"].forEach(function (eventName) {
+        uploadArea.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            uploadArea.classList.add("is-dragover");
+        });
+    });
+
+    ["dragleave", "dragend", "drop"].forEach(function (eventName) {
+        uploadArea.addEventListener(eventName, function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            uploadArea.classList.remove("is-dragover");
+        });
+    });
+
+    uploadArea.addEventListener("drop", function (event) {
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || !files.length) return;
+
+        try {
+            const transfer = new DataTransfer();
+            transfer.items.add(files[0]);
+            fileInput.files = transfer.files;
+            fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+        } catch (error) {
+            console.warn("Could not attach the dropped file:", error);
+            if (fileName) fileName.textContent = "Please click to select your file.";
+        }
+    });
+});
