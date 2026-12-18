@@ -1,3 +1,4 @@
+import importlib.util
 import os
 from pathlib import Path
 
@@ -68,9 +69,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "storages",
-    "datasets",
 ]
+
+# django-storages is only needed when Cloudflare R2 is configured.
+# Keeping it optional lets local development use Django's filesystem storage.
+if importlib.util.find_spec("storages"):
+    INSTALLED_APPS.append("storages")
+
+INSTALLED_APPS.append("datasets")
 
 
 # ==================================================
@@ -197,6 +203,12 @@ R2_CONFIGURED = all(
 )
 
 if R2_CONFIGURED:
+    if not importlib.util.find_spec("storages"):
+        raise ImproperlyConfigured(
+            "Cloudflare R2 is configured, but django-storages is not installed. "
+            "Install project requirements with: pip install -r requirements.txt"
+        )
+
     STORAGES = {
         "default": {
             "BACKEND": "storages.backends.s3.S3Storage",
