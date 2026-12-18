@@ -1,0 +1,303 @@
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // ==========================================
+    // FILE UPLOAD
+    // ==========================================
+
+    const fileInput = document.getElementById("id_file");
+    const fileName = document.getElementById("file-name");
+
+    if (fileInput && fileName) {
+        fileInput.addEventListener("change", function () {
+            const file = this.files[0];
+
+            fileName.textContent = file
+                ? file.name
+                : "No file selected";
+
+            fileName.classList.toggle("file-selected", !!file);
+        });
+    }
+
+
+    // ==========================================
+    // SAFE JSON READER
+    // ==========================================
+
+    function readJSONScript(id) {
+        const element = document.getElementById(id);
+
+        if (!element) return null;
+
+        try {
+            let data = JSON.parse(element.textContent);
+
+            if (typeof data === "string") {
+                data = JSON.parse(data);
+            }
+
+            return data;
+        } catch (error) {
+            console.error("JSON parsing error:", id, error);
+            return null;
+        }
+    }
+
+
+    // ==========================================
+    // TABLE RENDERER
+    // ==========================================
+
+    function renderTable(columns, records, headerId, bodyId) {
+
+        const header = document.getElementById(headerId);
+        const body = document.getElementById(bodyId);
+
+        if (!header || !body) return;
+
+        header.replaceChildren();
+        body.replaceChildren();
+
+        if (!Array.isArray(columns) || !Array.isArray(records)) {
+            return;
+        }
+
+        columns.forEach(function (column) {
+            const th = document.createElement("th");
+            th.textContent = column;
+            header.appendChild(th);
+        });
+
+        records.forEach(function (record) {
+
+            const tr = document.createElement("tr");
+
+            columns.forEach(function (column) {
+
+                const td = document.createElement("td");
+                const value = record[column];
+
+                if (value === null || value === undefined || value === "") {
+                    td.textContent = "-";
+                } else if (typeof value === "object") {
+                    td.textContent = JSON.stringify(value);
+                } else {
+                    td.textContent = String(value);
+                }
+
+                tr.appendChild(td);
+            });
+
+            body.appendChild(tr);
+        });
+
+        if (records.length === 0) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+
+            td.colSpan = Math.max(columns.length, 1);
+            td.textContent = "No data available.";
+            td.className = "empty-table";
+
+            tr.appendChild(td);
+            body.appendChild(tr);
+        }
+    }
+
+
+    // ==========================================
+    // ORIGINAL DATA PREVIEW
+    // ==========================================
+
+    const previewRecords = readJSONScript("preview-data");
+    const previewColumns = readJSONScript("column-data");
+
+    if (previewRecords && previewColumns) {
+        renderTable(
+            previewColumns,
+            previewRecords,
+            "table-header",
+            "table-body"
+        );
+    }
+
+
+    // ==========================================
+    // PROCESSED DATA PREVIEW
+    // ==========================================
+
+    const selectionRecords = readJSONScript("selection-data");
+    const selectionColumns = readJSONScript("selection-columns");
+
+    if (selectionRecords && selectionColumns) {
+        renderTable(
+            selectionColumns,
+            selectionRecords,
+            "selection-header",
+            "selection-body"
+        );
+    }
+
+
+    // ==========================================
+    // CHART TYPE INFORMATION
+    // ==========================================
+
+    const chartType = document.getElementById("id_chart_type");
+
+    const chartInfo = document.getElementById("chart-info");
+    const chartInfoIcon = document.getElementById("chart-info-icon");
+    const chartInfoTitle = document.getElementById("chart-info-title");
+    const chartInfoDescription = document.getElementById(
+        "chart-info-description"
+    );
+
+    const chartDescriptions = {
+
+        bar: {
+            icon: "📊",
+            title: "Bar Chart",
+            description:
+                "Compare values across different categories. " +
+                "Useful for sales, revenue, products and regions."
+        },
+
+        line: {
+            icon: "📈",
+            title: "Line Chart",
+            description:
+                "Show trends and changes over time. " +
+                "Useful for monthly sales and performance."
+        },
+
+        pie: {
+            icon: "🥧",
+            title: "Pie Chart",
+            description:
+                "Show how each category contributes to the total. " +
+                "Best for a small number of categories."
+        },
+
+        scatter: {
+            icon: "⚬",
+            title: "Scatter Plot",
+            description:
+                "Explore the relationship between two numerical values. " +
+                "The X-Axis and Y-Axis should both be numerical."
+        },
+
+        histogram: {
+            icon: "📶",
+            title: "Histogram",
+            description:
+                "Understand the distribution of numerical values. " +
+                "The selected Y-Axis column will be used."
+        },
+
+        area: {
+            icon: "🏔️",
+            title: "Area Chart",
+            description:
+                "Visualize trends and cumulative changes over time."
+        },
+
+        box: {
+            icon: "📦",
+            title: "Box Plot",
+            description:
+                "Explore the distribution, median and potential outliers."
+        },
+
+        heatmap: {
+            icon: "🔥",
+            title: "Heatmap",
+            description:
+                "Display numerical intensity using a color matrix. " +
+                "Requires suitable numerical data."
+        }
+
+    };
+
+
+    function updateChartInformation() {
+
+        if (!chartType) return;
+
+        const selectedType = chartType.value;
+        const information = chartDescriptions[selectedType];
+
+        if (!information) return;
+
+        if (chartInfoIcon) {
+            chartInfoIcon.textContent = information.icon;
+        }
+
+        if (chartInfoTitle) {
+            chartInfoTitle.textContent = information.title;
+        }
+
+        if (chartInfoDescription) {
+            chartInfoDescription.textContent = information.description;
+        }
+
+        if (chartInfo) {
+            chartInfo.dataset.chartType = selectedType;
+        }
+    }
+
+
+    if (chartType) {
+        chartType.addEventListener("change", updateChartInformation);
+        updateChartInformation();
+    }
+
+
+    // ==========================================
+    // FORM DOUBLE-SUBMISSION PROTECTION
+    // ==========================================
+
+    document.querySelectorAll(".upload-form, .column-form").forEach(
+        function (form) {
+
+            form.addEventListener("submit", function () {
+
+                const button = form.querySelector(
+                    'button[type="submit"]'
+                );
+
+                if (button) {
+                    button.disabled = true;
+                    button.classList.add("is-loading");
+                }
+            });
+        }
+    );
+
+
+    // ==========================================
+    // SIDEBAR SMOOTH SCROLL
+    // ==========================================
+
+    document.querySelectorAll('.sidebar a[href^="#"]').forEach(
+        function (link) {
+
+            link.addEventListener("click", function (event) {
+
+                const target = document.querySelector(
+                    this.getAttribute("href")
+                );
+
+                if (target) {
+                    event.preventDefault();
+
+                    target.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+                }
+            });
+        }
+    );
+
+});

@@ -1,0 +1,9 @@
+Django>=5.2,<5.3
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn
+openpyxl
+xlrd
+Pillow

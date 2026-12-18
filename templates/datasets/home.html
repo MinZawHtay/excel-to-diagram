@@ -1,0 +1,530 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Excel to Diagram</title>
+
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">E</div>
+            <div>
+                <h2>Excel Diagram</h2>
+                <span>Data Visualization</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <span class="nav-label">WORKSPACE</span>
+
+            <a href="{% url 'home' %}" class="nav-item active">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="#upload-section" class="nav-item">
+                <span>⇧</span> Upload Dataset
+            </a>
+
+            <a href="#preview-section" class="nav-item">
+                <span>▤</span> Data Preview
+            </a>
+
+            <a href="#builder-section" class="nav-item">
+                <span>◈</span> Chart Builder
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="footer-icon">⚡</div>
+            <div>
+                <strong>Excel to Diagram</strong>
+                <span>Phase 3 · Chart Selection</span>
+            </div>
+        </div>
+
+    </aside>
+
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Workspace / Dashboard</span>
+                <h1>Data Dashboard</h1>
+            </div>
+
+            <div class="topbar-right">
+                <span class="status-indicator"></span>
+                System Ready
+            </div>
+        </header>
+
+
+        <div class="page-content">
+
+            {% if messages %}
+                <div class="messages-container">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+
+            <section class="welcome-section">
+                <div>
+                    <span class="eyebrow">DATA WORKSPACE</span>
+                    <h2>Turn your spreadsheet into insights.</h2>
+                    <p>
+                        Upload your Excel or CSV dataset, explore your data,
+                        and configure your visualization.
+                    </p>
+                </div>
+
+                <div class="welcome-icon">📊</div>
+            </section>
+
+
+            <!-- UPLOAD -->
+            <section class="panel" id="upload-section">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">STEP 01</span>
+                        <h2>Upload Dataset</h2>
+                        <p>Select an Excel or CSV file.</p>
+                    </div>
+
+                    <span class="step-badge">UPLOAD</span>
+                </div>
+
+                <form method="POST"
+                      enctype="multipart/form-data"
+                      class="upload-form">
+
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="upload">
+
+                    <label for="id_file" class="upload-area">
+
+                        <div class="upload-icon">⇧</div>
+
+                        <h3>Choose your dataset</h3>
+
+                        <p>Click to select an Excel or CSV file.</p>
+
+                        <span class="file-types">
+                            XLSX · XLS · CSV · Maximum 10 MB
+                        </span>
+
+                        <span id="file-name" class="selected-file">
+                            No file selected
+                        </span>
+
+                    </label>
+
+                    {{ form.file }}
+
+                    {% if form.file.errors %}
+                        <div class="field-error">{{ form.file.errors }}</div>
+                    {% endif %}
+
+                    <button type="submit" class="primary-button">
+                        Upload Dataset →
+                    </button>
+
+                </form>
+            </section>
+
+
+            {% if dataset and preview %}
+
+            <!-- DATASET INFORMATION -->
+            <section class="dataset-section">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">CURRENT DATASET</span>
+                        <h2>{{ dataset.original_name }}</h2>
+                        <p>Your uploaded dataset is ready.</p>
+                    </div>
+
+                    <span class="file-badge">
+                        {{ dataset.file_type|upper }}
+                    </span>
+                </div>
+
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-icon blue">▤</div>
+                        <div>
+                            <span>Total Rows</span>
+                            <strong>{{ preview.total_rows }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon purple">▦</div>
+                        <div>
+                            <span>Total Columns</span>
+                            <strong>{{ preview.total_columns }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon green">✓</div>
+                        <div>
+                            <span>File Status</span>
+                            <strong class="success-text">Ready</strong>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+
+            <!-- ORIGINAL DATA PREVIEW -->
+            <section class="panel" id="preview-section">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">STEP 02</span>
+                        <h2>Data Preview</h2>
+                        <p>Review your uploaded spreadsheet.</p>
+                    </div>
+
+                    <span class="step-badge">
+                        {{ preview.total_rows }} ROWS
+                    </span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr id="table-header"></tr>
+                        </thead>
+                        <tbody id="table-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    Showing up to 100 records.
+                </div>
+            </section>
+
+
+            <!-- CHART BUILDER -->
+            <section class="panel" id="builder-section">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">STEP 03</span>
+                        <h2>Chart Builder</h2>
+                        <p>Select your data columns and visualization type.</p>
+                    </div>
+
+                    <span class="step-badge">BUILDER</span>
+                </div>
+
+
+                <form method="POST" class="column-form">
+
+                    {% csrf_token %}
+
+                    <input type="hidden"
+                           name="action"
+                           value="select_columns">
+
+                    {{ column_form.dataset_id }}
+
+                    <div class="selection-grid">
+
+                        <div class="field-group">
+                            <label for="{{ column_form.x_column.id_for_label }}">
+                                X-Axis Column
+                            </label>
+
+                            {{ column_form.x_column }}
+
+                            {% if column_form.x_column.errors %}
+                                <div class="field-error">
+                                    {{ column_form.x_column.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+
+                        <div class="field-group">
+                            <label for="{{ column_form.y_column.id_for_label }}">
+                                Y-Axis Column
+                            </label>
+
+                            {{ column_form.y_column }}
+
+                            {% if column_form.y_column.errors %}
+                                <div class="field-error">
+                                    {{ column_form.y_column.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+
+                        <div class="field-group">
+                            <label for="{{ column_form.category_column.id_for_label }}">
+                                Category Column
+                            </label>
+
+                            {{ column_form.category_column }}
+
+                            {% if column_form.category_column.errors %}
+                                <div class="field-error">
+                                    {{ column_form.category_column.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+
+                        <div class="field-group">
+                            <label for="{{ column_form.aggregation.id_for_label }}">
+                                Aggregation Method
+                            </label>
+
+                            {{ column_form.aggregation }}
+
+                            {% if column_form.aggregation.errors %}
+                                <div class="field-error">
+                                    {{ column_form.aggregation.errors }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+
+                        <!-- CHART TYPE -->
+                        <div class="field-group chart-type-field">
+
+                            <label for="{{ column_form.chart_type.id_for_label }}">
+                                Chart Type
+                            </label>
+
+                            {{ column_form.chart_type }}
+
+                            <small>
+                                Choose how your data should be visualized.
+                            </small>
+
+                            {% if column_form.chart_type.errors %}
+                                <div class="field-error">
+                                    {{ column_form.chart_type.errors }}
+                                </div>
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- CHART TITLE -->
+                        <div class="field-group">
+
+                            <label for="{{ column_form.chart_title.id_for_label }}">
+                                Chart Title
+                            </label>
+
+                            {{ column_form.chart_title }}
+
+                            <small>
+                                Optional title displayed above your chart.
+                            </small>
+
+                            {% if column_form.chart_title.errors %}
+                                <div class="field-error">
+                                    {{ column_form.chart_title.errors }}
+                                </div>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- DYNAMIC CHART INFORMATION -->
+                    <div class="chart-info" id="chart-info">
+
+                        <div class="chart-info-icon" id="chart-info-icon">
+                            📊
+                        </div>
+
+                        <div>
+                            <strong id="chart-info-title">Bar Chart</strong>
+                            <p id="chart-info-description">
+                                Compare values across different categories.
+                            </p>
+                        </div>
+
+                    </div>
+
+
+                    {% if column_form.non_field_errors %}
+                        <div class="field-error">
+                            {{ column_form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+
+                    <button type="submit" class="primary-button">
+                        Save Chart Configuration →
+                    </button>
+
+                </form>
+
+            </section>
+
+
+            <!-- SELECTION RESULT -->
+            {% if selection_result %}
+
+            <section class="panel result-panel">
+
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">STEP 04</span>
+                        <h2>Chart Configuration</h2>
+                        <p>Your visualization settings are ready.</p>
+                    </div>
+
+                    <span class="success-badge">SAVED</span>
+                </div>
+
+
+                <div class="selection-info">
+
+                    <div class="info-card">
+                        <span>Chart Type</span>
+                        <strong>{{ selection_result.chart_type|title }}</strong>
+                    </div>
+
+                    <div class="info-card">
+                        <span>X-Axis</span>
+                        <strong>{{ selection_result.x_column }}</strong>
+                    </div>
+
+                    <div class="info-card">
+                        <span>Y-Axis</span>
+                        <strong>{{ selection_result.y_column }}</strong>
+                    </div>
+
+                    <div class="info-card">
+                        <span>Aggregation</span>
+                        <strong>{{ selection_result.aggregation|upper }}</strong>
+                    </div>
+
+                    <div class="info-card">
+                        <span>Category</span>
+                        <strong>
+                            {{ selection_result.category_column|default:"None" }}
+                        </strong>
+                    </div>
+
+                    <div class="info-card">
+                        <span>Chart Title</span>
+                        <strong>
+                            {{ selection_result.chart_title|default:"Default Title" }}
+                        </strong>
+                    </div>
+
+                </div>
+
+
+                <div class="result-count">
+                    <strong>{{ selection_preview.total_rows }}</strong>
+                    processed rows
+                </div>
+
+
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr id="selection-header"></tr>
+                        </thead>
+
+                        <tbody id="selection-body"></tbody>
+                    </table>
+                </div>
+
+                <!-- GENERATED CHART -->
+                {% if chart_url %}
+
+                <div class="generated-chart-section">
+
+                    <div class="chart-heading">
+                        <div>
+                            <span class="eyebrow">PHASE 4</span>
+                            <h3>Generated Chart</h3>
+                            <p>Your chart has been generated successfully.</p>
+                        </div>
+
+                        <a href="{{ chart_url }}" download class="download-chart-button">
+                            ↓ Download PNG
+                        </a>
+                    </div>
+
+                    <div class="chart-image-wrapper">
+                        <img
+                            src="{{ chart_url }}"
+                            alt="{{ selection_result.chart_title|default:'Generated chart' }}"
+                            class="generated-chart-image"
+                        >
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+
+            </section>
+
+            {% endif %}
+
+
+            <!-- JSON DATA -->
+            {{ preview.records|json_script:"preview-data" }}
+            {{ preview.columns|json_script:"column-data" }}
+
+            {% if selection_preview %}
+                {{ selection_preview.records|json_script:"selection-data" }}
+                {{ selection_preview.columns|json_script:"selection-columns" }}
+            {% endif %}
+
+            {% endif %}
+
+
+            <footer class="page-footer">
+                Excel to Diagram · Data Visualization Platform
+            </footer>
+
+        </div>
+    </main>
+
+</div>
+
+<script src="{% static 'js/app.js' %}"></script>
+
+</body>
+</html>
