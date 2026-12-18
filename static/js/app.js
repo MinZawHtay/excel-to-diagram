@@ -412,3 +412,47 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 });
+
+
+/* ==========================================
+   INTERACTIVE 3D TILT — CARDS & CHART SURFACES
+   Mouse-only enhancement; no impact on forms.
+========================================== */
+document.addEventListener("DOMContentLoaded", function () {
+    const reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia &&
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    if (reduceMotion || !finePointer) return;
+
+    const surfaces = document.querySelectorAll(
+        ".stat-card, .info-card, .upload-area, .generated-chart-section, .chart-info"
+    );
+
+    surfaces.forEach(function (surface) {
+        let frame = null;
+
+        surface.addEventListener("pointermove", function (event) {
+            const rect = surface.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+
+            const x = (event.clientX - rect.left) / rect.width;
+            const y = (event.clientY - rect.top) / rect.height;
+            const rotateY = (x - 0.5) * 7;
+            const rotateX = (0.5 - y) * 6;
+
+            if (frame) cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(function () {
+                surface.style.setProperty("--tilt-x", rotateX.toFixed(2) + "deg");
+                surface.style.setProperty("--tilt-y", rotateY.toFixed(2) + "deg");
+            });
+        });
+
+        surface.addEventListener("pointerleave", function () {
+            if (frame) cancelAnimationFrame(frame);
+            surface.style.setProperty("--tilt-x", "0deg");
+            surface.style.setProperty("--tilt-y", "0deg");
+        });
+    });
+});
