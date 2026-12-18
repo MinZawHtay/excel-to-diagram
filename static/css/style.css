@@ -2777,3 +2777,124 @@ body::after {
     .result-panel .info-card { transition: none; }
     .result-panel .info-card:hover { transform: none; }
 }
+
+
+/* ==========================================
+   EXTRA 3D LAYER — INTERACTIVE DEPTH
+========================================== */
+.stats-grid,
+.selection-info,
+.chart-info,
+.upload-area,
+.chart-image-wrapper {
+    perspective: 1200px;
+}
+
+.stat-card {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-color: rgba(113, 190, 218, .2);
+    background:
+        radial-gradient(circle at 92% 8%, rgba(75, 226, 174, .13), transparent 34%),
+        linear-gradient(145deg, rgba(25, 55, 78, .96), rgba(9, 28, 46, .96));
+}
+.stat-card::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 15%, rgba(255,255,255,.07) 48%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform .7s ease;
+    pointer-events: none;
+}
+.stat-card:hover::before { transform: translateX(120%); }
+.stat-card .stat-icon {
+    position: relative;
+    transform: translateZ(28px);
+}
+.stat-card strong { text-shadow: 0 3px 16px rgba(0,0,0,.2); }
+
+.dataset-section,
+.result-panel,
+.panel {
+    transform-style: preserve-3d;
+}
+.section-heading,
+.chart-heading,
+.result-panel .section-heading {
+    transform: translateZ(16px);
+}
+.upload-area > *,
+.chart-info > *,
+.result-panel .info-card > * {
+    position: relative;
+    z-index: 1;
+}
+.chart-info {
+    background:
+        radial-gradient(circle at 0% 50%, rgba(66,230,164,.12), transparent 38%),
+        linear-gradient(145deg, rgba(20,52,69,.94), rgba(10,31,49,.94));
+    border: 1px solid rgba(94,211,174,.2);
+    box-shadow: 0 14px 28px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.08);
+    transform: translateZ(12px);
+}
+.chart-info-icon {
+    box-shadow: 0 9px 0 rgba(14,101,79,.22), 0 15px 24px rgba(0,0,0,.22), inset 0 1px rgba(255,255,255,.2);
+    transform: translateZ(24px);
+}
+.table-wrapper {
+    box-shadow: 0 14px 28px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.04);
+}
+.data-table tbody tr {
+    transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.data-table tbody tr:hover {
+    transform: translateZ(5px) scale(1.002);
+    box-shadow: 0 5px 14px rgba(0,0,0,.12);
+}
+.chart-image-wrapper {
+    transform-style: preserve-3d;
+    transition: transform .35s ease, box-shadow .35s ease;
+}
+.chart-image-wrapper:hover {
+    transform: perspective(1000px) rotateX(1deg) rotateY(-1deg) translateY(-3px);
+    box-shadow: 0 22px 38px rgba(0,0,0,.24), inset 0 2px 15px rgba(0,0,0,.25);
+}
+
+/* Pointer-driven tilt values are written by app.js. */
+.stat-card,
+.info-card,
+.upload-area,
+.generated-chart-section,
+.chart-info {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --lift: 0px;
+    transform: perspective(950px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(var(--lift));
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+.stat-card:hover,
+.info-card:hover,
+.upload-area:hover,
+.generated-chart-section:hover,
+.chart-info:hover {
+    --lift: -5px;
+}
+.result-panel .info-card:hover {
+    --lift: -5px;
+    transform: perspective(950px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(var(--lift));
+}
+
+@media (hover: none), (max-width: 700px) {
+    .stat-card, .info-card, .upload-area, .generated-chart-section, .chart-info {
+        transform: none;
+        will-change: auto;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .stat-card::before { display: none; }
+    .chart-image-wrapper:hover { transform: none; }
+}
