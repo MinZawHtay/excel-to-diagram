@@ -73,6 +73,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "datasets.middleware.ProductionStorageConfigurationMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -127,9 +128,14 @@ elif DEBUG:
         }
     }
 else:
-    raise ImproperlyConfigured(
-        "DATABASE_URL is required in production. Configure a PostgreSQL database."
-    )
+    # Temporary fallback only so Vercel can build before external credentials
+    # are configured. Production requests are blocked by the setup-check middleware.
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": Path("/tmp/excel_to_diagram_build.sqlite3"),
+        }
+    }
 
 
 # ==================================================
@@ -218,10 +224,19 @@ elif DEBUG:
         },
     }
 else:
-    raise ImproperlyConfigured(
-        "Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, "
-        "R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME."
-    )
+    # Temporary build fallback. Production requests are blocked until R2 is configured.
+    STORAGES = {
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {
+                "location": "/tmp/excel-to-diagram-media",
+                "base_url": "/media/",
+            },
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
