@@ -60,6 +60,7 @@ class DatasetUploadForm(forms.Form):
 class ColumnSelectionForm(forms.Form):
 
     dataset_id = forms.IntegerField(
+        required=False,
         widget=forms.HiddenInput()
     )
 
