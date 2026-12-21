@@ -1,14 +1,11 @@
 import json
 import logging
-import uuid
 from io import BytesIO
 
 import pandas as pd
 
-from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage
 from django.http import FileResponse, Http404
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import render, get_object_or_404
 from django.contrib import messages
 
 from .models import Dataset
@@ -18,6 +15,18 @@ from .merge_services import build_merged_dataset
 from .chart_services import generate_selected_data, get_selection_preview, generate_chart
 
 logger = logging.getLogger(__name__)
+MAX_TEMP_CHART_PAYLOAD = 15 * 1024 * 1024
+MAX_CHART_ROWS = 100_000
+
+
+def _column_choices(df):
+    columns = [str(column) for column in df.columns]
+    numeric_columns = [
+        str(column) for column in df.columns
+        if pd.api.types.is_numeric_dtype(df[column])
+        and not pd.api.types.is_bool_dtype(df[column])
+    ]
+    return columns, numeric_columns
 
 
 def home(request):
@@ -31,29 +40,18 @@ def home(request):
         "chart_url": None,
         "merge_result": None,
         "merge_preview": None,
+        "cleaned_data_json": None,
     }
     dataset = None
+    latest_dataset = Dataset.objects.order_by("-created_at").first()
 
     if request.method == "POST" and request.POST.get("action") == "merge_clean":
-        uploaded_files = request.FILES.getlist("files")
         try:
             merged_df, stats = build_merged_dataset(
-                uploaded_files,
+                request.FILES.getlist("files"),
                 missing_strategy=request.POST.get("missing_strategy", "drop"),
                 duplicate_columns=request.POST.get("duplicate_columns", "").strip(),
             )
-            output = BytesIO()
-            merged_df.to_excel(output, index=False, engine="openpyxl")
-            previous_export = request.session.get("vizora_merged_export")
-            if previous_export and default_storage.exists(previous_export):
-                default_storage.delete(previous_export)
-            export_path = default_storage.save(
-                f"exports/vizora-merged-{uuid.uuid4().hex}.xlsx",
-                ContentFile(output.getvalue()),
-            )
-            request.session["vizora_merged_export"] = export_path
-            request.session.modified = True
-
             preview = get_dataset_preview(merged_df)
             records = preview["records"]
             if isinstance(records, str):
@@ -65,7 +63,18 @@ def home(request):
                 "total_rows": preview["total_rows"],
                 "total_columns": preview["total_columns"],
             }
-            messages.success(request, "Files merged and cleaned. Your original files were not changed.")
+            context["cleaned_data_json"] = merged_df.to_json(
+                orient="records", date_format="iso"
+            )
+            columns, numeric_columns = _column_choices(merged_df)
+            context["column_form"] = ColumnSelectionForm(
+                columns=columns, numeric_columns=numeric_columns,
+                initial={"dataset_id": ""},
+            )
+            messages.success(
+                request,
+                "Files merged and cleaned. The cleaned dataset is temporary in this browser session.",
+            )
         except ValueError as error:
             messages.error(request, str(error))
         except Exception:
@@ -88,23 +97,34 @@ def home(request):
                     column_count=len(df.columns),
                 )
                 messages.success(request, "Dataset uploaded successfully!")
-                return redirect("home")
+                return render(request, "datasets/home.html", context)
             except Exception:
                 logger.exception("Dataset upload failed")
                 messages.error(request, "Unable to process the uploaded file.")
 
     if request.method == "POST" and request.POST.get("action") == "select_columns":
-        dataset = get_object_or_404(Dataset, pk=request.POST.get("dataset_id"))
+        source = request.POST.get("data_source", "uploaded")
         try:
-            with dataset.file.open("rb") as file:
-                df = read_dataset(file)
-            columns = [str(column) for column in df.columns]
-            numeric_columns = [
-                str(column) for column in df.columns
-                if pd.api.types.is_numeric_dtype(df[column])
-                and not pd.api.types.is_bool_dtype(df[column])
-            ]
-            column_form = ColumnSelectionForm(request.POST, columns=columns, numeric_columns=numeric_columns)
+            if source == "cleaned":
+                raw_payload = request.POST.get("cleaned_data_json", "")
+                if not raw_payload or len(raw_payload.encode("utf-8")) > MAX_TEMP_CHART_PAYLOAD:
+                    raise ValueError("Your temporary cleaned dataset is missing or too large. Please run Merge & Clean again.")
+                records = json.loads(raw_payload)
+                if not isinstance(records, list) or not records or len(records) > MAX_CHART_ROWS:
+                    raise ValueError("The temporary dataset must contain between 1 and 100,000 rows.")
+                if not all(isinstance(row, dict) for row in records):
+                    raise ValueError("The temporary dataset format is invalid.")
+                df = pd.DataFrame.from_records(records)
+                dataset = None
+            else:
+                dataset = get_object_or_404(Dataset, pk=request.POST.get("dataset_id"))
+                with dataset.file.open("rb") as file:
+                    df = read_dataset(file)
+
+            columns, numeric_columns = _column_choices(df)
+            column_form = ColumnSelectionForm(
+                request.POST, columns=columns, numeric_columns=numeric_columns,
+            )
             context["column_form"] = column_form
 
             if column_form.is_valid():
@@ -130,13 +150,27 @@ def home(request):
                     category_column=category_column,
                 )
                 context["selection_result"] = {
-                    "x_column": x_column,
-                    "y_column": y_column,
-                    "category_column": category_column,
-                    "aggregation": aggregation,
-                    "chart_type": chart_type,
-                    "chart_title": chart_title,
+                    "x_column": x_column, "y_column": y_column,
+                    "category_column": category_column, "aggregation": aggregation,
+                    "chart_type": chart_type, "chart_title": chart_title,
                 }
+                if source == "cleaned":
+                    context["cleaned_data_json"] = raw_payload
+                    context["cleaned_source_selected"] = True
+                    head = df.head(100)
+                    context["merge_preview"] = {
+                        "columns": columns,
+                        "records": head.astype(object).where(pd.notna(head), None).to_dict(orient="records"),
+                        "total_rows": len(df), "total_columns": len(columns),
+                    }
+                    context["merge_result"] = {
+                        "files_merged": "Temporary session dataset",
+                        "rows_before": len(df), "rows_after": len(df),
+                        "missing_rows_removed": 0, "duplicates_removed": 0,
+                        "missing_before": 0, "missing_after": 0,
+                        "file_names": ["Browser session data"],
+                        "duplicate_columns": [],
+                    }
                 messages.success(request, "Data processed and chart generated successfully!")
             else:
                 messages.error(request, "Please correct the chart configuration.")
@@ -147,8 +181,8 @@ def home(request):
             logger.exception("Chart generation failed")
             messages.error(request, "Unable to generate the chart. Please check the server logs.")
 
-    if dataset is None:
-        dataset = Dataset.objects.order_by("-created_at").first()
+    if dataset is None and request.method == "GET":
+        dataset = latest_dataset
 
     if dataset:
         context["dataset"] = dataset
@@ -160,43 +194,47 @@ def home(request):
             if isinstance(records, str):
                 records = json.loads(records)
             context["preview"] = {
-                "columns": preview["columns"],
-                "records": records,
+                "columns": preview["columns"], "records": records,
                 "total_rows": preview["total_rows"],
                 "total_columns": preview["total_columns"],
                 "data_types": preview["data_types"],
             }
-            columns = [str(column) for column in df.columns]
-            numeric_columns = [
-                str(column) for column in df.columns
-                if pd.api.types.is_numeric_dtype(df[column])
-                and not pd.api.types.is_bool_dtype(df[column])
-            ]
+            columns, numeric_columns = _column_choices(df)
             if context["column_form"] is None:
                 context["column_form"] = ColumnSelectionForm(
-                    columns=columns,
-                    numeric_columns=numeric_columns,
+                    columns=columns, numeric_columns=numeric_columns,
                     initial={"dataset_id": dataset.id},
                 )
         except Exception:
             logger.exception("Unable to load dataset")
             messages.error(request, "Unable to load the selected dataset.")
 
+    if context["column_form"] is None:
+        context["column_form"] = ColumnSelectionForm(
+            columns=[], numeric_columns=[], initial={"dataset_id": ""},
+        )
+
     return render(request, "datasets/home.html", context)
 
 
 def download_merged(request):
-    export_path = request.session.get("vizora_merged_export")
-    if not export_path or not default_storage.exists(export_path):
-        raise Http404("Your merged export is no longer available. Please run the merge again.")
+    if request.method != "POST":
+        raise Http404("Submit the temporary cleaned dataset to download it.")
+    raw_payload = request.POST.get("cleaned_data_json", "")
+    if not raw_payload or len(raw_payload.encode("utf-8")) > MAX_TEMP_CHART_PAYLOAD:
+        raise Http404("The temporary cleaned dataset is unavailable. Please run Merge & Clean again.")
     try:
-        file_handle = default_storage.open(export_path, "rb")
+        records = json.loads(raw_payload)
+        if not isinstance(records, list) or len(records) > MAX_CHART_ROWS:
+            raise ValueError("Invalid cleaned dataset.")
+        df = pd.DataFrame.from_records(records)
+        output = BytesIO()
+        df.to_excel(output, index=False, engine="openpyxl")
+        output.seek(0)
     except Exception as error:
-        logger.exception("Unable to open merged export")
-        raise Http404("The merged export could not be opened.") from error
+        logger.exception("Unable to create in-memory cleaned export")
+        raise Http404("The cleaned Excel file could not be created.") from error
     return FileResponse(
-        file_handle,
-        as_attachment=True,
-        filename="vizora-cleaned-merged-data.xlsx",
+        output, as_attachment=True, filename="vizora-cleaned-merged-data.xlsx",
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
