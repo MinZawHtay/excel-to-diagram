@@ -167,6 +167,89 @@
             </section>
 
 
+
+            <!-- MULTI-FILE MERGE & SMART DATA CLEANING -->
+            <section class="panel merge-panel" id="merge-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">STEP 02</span>
+                        <h2>Merge & Clean Multiple Files</h2>
+                        <p>Combine project spreadsheets into one cleaned Excel workbook.</p>
+                    </div>
+                    <span class="step-badge">DATA PREPARATION</span>
+                </div>
+                <form method="POST" enctype="multipart/form-data" class="merge-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="merge_clean">
+                    <label for="merge_files" class="merge-upload-area">
+                        <span class="merge-upload-icon">⇧</span>
+                        <strong>Select project files</strong>
+                        <span>Choose at least 2 Excel or CSV files</span>
+                        <small>XLSX · XLS · CSV · Up to 10 files · 10 MB each</small>
+                        <span id="merge-file-names" class="merge-file-list">No files selected</span>
+                    </label>
+                    <input type="file" id="merge_files" name="files" accept=".xlsx,.xls,.csv" multiple required class="merge-file-input">
+
+                    <div class="merge-options-grid">
+                        <div class="field-group">
+                            <label for="missing_strategy">Missing values</label>
+                            <select id="missing_strategy" name="missing_strategy">
+                                <option value="keep">Keep missing values</option>
+                                <option value="drop">Remove rows with missing values</option>
+                                <option value="fill">Fill numeric with median, text with mode</option>
+                            </select>
+                            <small>Choose how blank cells should be handled.</small>
+                        </div>
+                        <div class="field-group">
+                            <label for="duplicate_columns">Duplicate matching columns</label>
+                            <input type="text" id="duplicate_columns" name="duplicate_columns" placeholder="e.g. Employee, Department, Holding">
+                            <small>Comma-separated. Leave blank to compare all columns.</small>
+                        </div>
+                    </div>
+
+                    <div class="merge-note">
+                        <strong>Safe by design</strong>
+                        <span>Your original uploads are never modified. Columns with the same name (ignoring letter case and spaces) are aligned automatically.</span>
+                    </div>
+                    <button type="submit" class="primary-button merge-submit-button">Merge & Clean Files →</button>
+                </form>
+            </section>
+
+            {% if merge_result and merge_preview %}
+            <section class="panel merge-result-panel" id="merge-result-section">
+                <div class="section-heading">
+                    <div>
+                        <span class="eyebrow">CLEANING REPORT</span>
+                        <h2>Combined Dataset</h2>
+                        <p>{{ merge_result.files_merged }} files merged successfully.</p>
+                    </div>
+                    <a href="{% url 'download_merged' %}" class="download-chart-button">↓ Download Excel</a>
+                </div>
+                <div class="merge-stats-grid">
+                    <div class="merge-stat-card"><span>Rows before</span><strong>{{ merge_result.rows_before }}</strong></div>
+                    <div class="merge-stat-card"><span>Rows after</span><strong>{{ merge_result.rows_after }}</strong></div>
+                    <div class="merge-stat-card"><span>Duplicates removed</span><strong>{{ merge_result.duplicates_removed }}</strong></div>
+                    <div class="merge-stat-card"><span>Missing cells</span><strong>{{ merge_result.missing_before }} → {{ merge_result.missing_after }}</strong></div>
+                </div>
+                <div class="merge-file-summary">
+                    <strong>Included files</strong><span>{{ merge_result.file_names|join:", " }}</span>
+                    <strong>Duplicate check</strong><span>{{ merge_result.duplicate_columns|join:", " }}</span>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead><tr id="merge-table-header"></tr></thead>
+                        <tbody id="merge-table-body"></tbody>
+                    </table>
+                </div>
+                <div class="table-footer">Showing up to 100 cleaned records.</div>
+            </section>
+            {% endif %}
+
+            {% if merge_preview %}
+                {{ merge_preview.records|json_script:"merge-preview-data" }}
+                {{ merge_preview.columns|json_script:"merge-preview-columns" }}
+            {% endif %}
+
             {% if dataset and preview %}
 
             <!-- DATASET INFORMATION -->
