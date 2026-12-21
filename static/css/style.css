@@ -3012,3 +3012,140 @@ body {
 @media (max-width: 900px) {
     .sidebar { background: #0a1530; }
 }
+
+
+/* ==========================================
+   3D EXPERIENCE UPGRADE — DEPTH / LIGHT / FLOAT
+========================================== */
+:root {
+    --pointer-x: 50%;
+    --pointer-y: 35%;
+}
+body {
+    background-image:
+        radial-gradient(520px circle at var(--pointer-x) var(--pointer-y), rgba(78,119,255,.12), transparent 65%),
+        radial-gradient(ellipse at 12% 8%, rgba(55,103,230,.19), transparent 34%),
+        radial-gradient(ellipse at 88% 18%, rgba(124,92,255,.17), transparent 32%),
+        linear-gradient(145deg, #070d1c, #0b1428 55%, #10132b);
+    background-attachment: fixed;
+}
+.app-layout { perspective: 1800px; }
+.main-content { transform-style: preserve-3d; }
+.welcome-section {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    transform-style: preserve-3d;
+    box-shadow: 0 30px 65px rgba(0,0,0,.34), 0 0 0 1px rgba(139,159,255,.12), 0 0 55px rgba(76,112,255,.12), inset 0 1px rgba(255,255,255,.15);
+}
+.welcome-section::before,
+.welcome-section::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 50%;
+}
+.welcome-section::before {
+    width: 250px;
+    height: 250px;
+    right: 8%;
+    top: -105px;
+    border: 1px solid rgba(170,190,255,.22);
+    background: radial-gradient(circle at 35% 30%, rgba(150,180,255,.22), rgba(124,92,255,.04) 55%, transparent 70%);
+    box-shadow: inset -18px -20px 45px rgba(5,10,30,.3), 0 20px 65px rgba(0,0,0,.18);
+    animation: orb-float 8s ease-in-out infinite alternate;
+    transform: translateZ(55px);
+}
+.welcome-section::after {
+    width: 115px;
+    height: 115px;
+    right: 27%;
+    bottom: -65px;
+    border: 1px solid rgba(130,164,255,.26);
+    background: radial-gradient(circle at 30% 25%, rgba(180,196,255,.28), rgba(91,140,255,.06) 65%);
+    box-shadow: 0 15px 45px rgba(0,0,0,.25);
+    animation: orb-float 6s ease-in-out infinite alternate-reverse;
+    transform: translateZ(85px);
+}
+.welcome-section > div { transform: translateZ(38px); }
+.welcome-icon {
+    transform: translateZ(75px) rotateY(-12deg) rotateX(8deg);
+    filter: drop-shadow(0 22px 25px rgba(0,0,0,.35));
+    animation: hero-icon-float 5s ease-in-out infinite;
+}
+.panel, .dataset-section, .result-panel {
+    position: relative;
+    transform-style: preserve-3d;
+    box-shadow: 0 18px 38px rgba(0,0,0,.24), 0 3px 0 rgba(130,160,255,.08), inset 0 1px rgba(255,255,255,.07);
+    transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease;
+}
+.panel::before, .dataset-section::before, .result-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(125deg, rgba(255,255,255,.055), transparent 28%, transparent 70%, rgba(124,92,255,.045));
+    transform: translateZ(2px);
+}
+.panel:hover, .dataset-section:hover, .result-panel:hover {
+    transform: translateY(-4px) rotateX(.35deg);
+    box-shadow: 0 27px 52px rgba(0,0,0,.3), 0 0 28px rgba(91,140,255,.07), inset 0 1px rgba(255,255,255,.09);
+    border-color: rgba(139,159,255,.34);
+}
+.section-heading { transform: translateZ(24px); }
+.stats-grid { perspective: 1400px; }
+.stat-card {
+    transform-style: preserve-3d;
+    box-shadow: 0 17px 30px rgba(0,0,0,.28), inset 0 1px rgba(255,255,255,.1);
+}
+.stat-card > div { transform: translateZ(30px); }
+.stat-card::after {
+    content: "";
+    position: absolute;
+    inset: auto 12% -13px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(0,0,0,.38);
+    filter: blur(13px);
+    transform: translateZ(-18px);
+    pointer-events: none;
+}
+.upload-area {
+    transform-style: preserve-3d;
+    box-shadow: 0 20px 35px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.1);
+}
+.upload-icon { box-shadow: 0 12px 0 rgba(35,57,125,.45), 0 20px 30px rgba(0,0,0,.25), inset 0 1px rgba(255,255,255,.25); }
+.primary-button, .download-chart-button {
+    transform: translateZ(20px);
+    text-shadow: 0 1px 2px rgba(20,30,70,.2);
+}
+.table-wrapper {
+    transform: translateZ(12px);
+    box-shadow: 0 18px 32px rgba(0,0,0,.24), inset 0 1px rgba(255,255,255,.045);
+}
+.data-table thead { transform: translateZ(8px); }
+.chart-image-wrapper {
+    box-shadow: 0 25px 45px rgba(0,0,0,.32), 0 0 0 1px rgba(139,159,255,.13), inset 0 2px 20px rgba(0,0,0,.3);
+}
+.chart-image-wrapper img { transform: translateZ(18px); }
+.sidebar {
+    box-shadow: 14px 0 40px rgba(0,0,0,.2), inset -1px 0 rgba(139,159,255,.1);
+}
+@keyframes orb-float {
+    0% { translate: 0 0; }
+    100% { translate: 0 -18px; }
+}
+@keyframes hero-icon-float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -10px; }
+}
+@media (hover: none), (max-width: 700px) {
+    .panel:hover, .dataset-section:hover, .result-panel:hover { transform: none; }
+    .welcome-section::before, .welcome-section::after { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .welcome-icon, .welcome-section::before, .welcome-section::after { animation: none; }
+    .panel, .dataset-section, .result-panel { transition: none; }
+}
