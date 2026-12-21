@@ -658,8 +658,11 @@ document.addEventListener("DOMContentLoaded", function () {
             setOptions(ySelect, [], false);
             setOptions(categorySelect, [], true);
         } else {
-            setOptions(xSelect, originalChoices.x.map(item => item[0]).filter(Boolean), false);
-            setOptions(ySelect, originalChoices.y.map(item => item[0]).filter(Boolean), false);
+            const availableColumns = originalChoices.x.map(item => item[0]).filter(Boolean);
+            setOptions(xSelect, availableColumns, false);
+            // Build Y-axis from X-axis columns too, so categorical fields remain selectable
+            // even if an older rendered form supplied an empty numeric-only Y list.
+            setOptions(ySelect, availableColumns, false);
             setOptions(categorySelect, originalChoices.category.filter(item => item[0]).map(item => item[0]), true);
             if (status) status.textContent = "Using the saved uploaded dataset.";
         }
