@@ -258,6 +258,14 @@ def generate_selected_data(
         raise ValueError("Invalid aggregation method.")
 
     working_df = df.copy()
+    is_numeric_y = (
+        pd.api.types.is_numeric_dtype(working_df[y_column])
+        and not pd.api.types.is_bool_dtype(working_df[y_column])
+    )
+    if not is_numeric_y and aggregation != "count":
+        raise ValueError(
+            "Text columns support Count aggregation only. Please choose Count."
+        )
 
     if aggregation != "count":
         working_df[y_column] = pd.to_numeric(
@@ -932,6 +940,7 @@ def generate_chart(
     chart_type,
     chart_title="",
     category_column=None,
+    aggregation="sum",
 ):
     """
     Generate a professional dashboard-style chart.
@@ -980,11 +989,19 @@ def generate_chart(
         else f"{chart_type.title()} Chart"
     )
 
-    aggregation = (
-        result.get("aggregation", "sum")
-        if isinstance(result, dict)
-        else "sum"
+    is_numeric_y = (
+        pd.api.types.is_numeric_dtype(df[y_column])
+        and not pd.api.types.is_bool_dtype(df[y_column])
     )
+    if not is_numeric_y and aggregation != "count":
+        raise ValueError(
+            "Text columns support Count aggregation only. Please choose Count."
+        )
+    if chart_type in ["scatter", "histogram", "box"] and not is_numeric_y:
+        raise ValueError(
+            f"{chart_type.title()} charts require a numeric Y-axis column. "
+            "Choose Bar, Line, Pie or Area for text columns with Count."
+        )
 
     fig = None
 
