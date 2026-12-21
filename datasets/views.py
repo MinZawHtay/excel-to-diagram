@@ -39,7 +39,7 @@ def home(request):
         try:
             merged_df, stats = build_merged_dataset(
                 uploaded_files,
-                missing_strategy=request.POST.get("missing_strategy", "keep"),
+                missing_strategy=request.POST.get("missing_strategy", "drop"),
                 duplicate_columns=request.POST.get("duplicate_columns", "").strip(),
             )
             output = BytesIO()
