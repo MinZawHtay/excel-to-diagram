@@ -78,6 +78,7 @@ def build_merged_dataset(files, missing_strategy="keep", duplicate_columns=""):
     elif missing_strategy != "keep":
         raise ValueError("Choose a valid missing-value cleaning method.")
 
+    rows_after_missing_cleanup = len(merged)
     before_dedup = len(merged)
     merged = merged.drop_duplicates(subset=duplicate_subset, keep="first")
     stats = {
@@ -87,7 +88,7 @@ def build_merged_dataset(files, missing_strategy="keep", duplicate_columns=""):
         "columns": len(merged.columns),
         "missing_before": missing_before,
         "missing_after": int(merged.isna().sum().sum()),
-        "missing_rows_removed": rows_before_missing_cleanup - len(merged),
+        "missing_rows_removed": rows_before_missing_cleanup - rows_after_missing_cleanup,
         "duplicates_removed": before_dedup - len(merged),
         "duplicate_columns": duplicate_subset,
         "file_names": [item.name for item in files],
