@@ -60,6 +60,7 @@ def build_merged_dataset(files, missing_strategy="keep", duplicate_columns=""):
     else:
         duplicate_subset = list(merged.columns)
 
+    rows_before_missing_cleanup = len(merged)
     if missing_strategy == "drop":
         merged = merged.dropna(axis=0, how="any")
     elif missing_strategy == "fill":
@@ -86,6 +87,7 @@ def build_merged_dataset(files, missing_strategy="keep", duplicate_columns=""):
         "columns": len(merged.columns),
         "missing_before": missing_before,
         "missing_after": int(merged.isna().sum().sum()),
+        "missing_rows_removed": rows_before_missing_cleanup - len(merged),
         "duplicates_removed": before_dedup - len(merged),
         "duplicate_columns": duplicate_subset,
         "file_names": [item.name for item in files],
