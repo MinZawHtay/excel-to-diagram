@@ -17,6 +17,7 @@ from .chart_services import generate_selected_data, get_selection_preview, gener
 logger = logging.getLogger(__name__)
 MAX_TEMP_CHART_PAYLOAD = 15 * 1024 * 1024
 MAX_CHART_ROWS = 100_000
+MAX_CHART_COLUMNS = 100
 
 
 def _column_choices(df):
@@ -115,6 +116,8 @@ def home(request):
                 if not all(isinstance(row, dict) for row in records):
                     raise ValueError("The temporary dataset format is invalid.")
                 df = pd.DataFrame.from_records(records)
+                if df.shape[1] > MAX_CHART_COLUMNS:
+                    raise ValueError(f"The temporary dataset cannot exceed {MAX_CHART_COLUMNS} columns.")
                 dataset = None
             else:
                 dataset = get_object_or_404(Dataset, pk=request.POST.get("dataset_id"))
@@ -228,6 +231,8 @@ def download_merged(request):
         if not isinstance(records, list) or len(records) > MAX_CHART_ROWS:
             raise ValueError("Invalid cleaned dataset.")
         df = pd.DataFrame.from_records(records)
+        if df.empty or df.shape[1] > MAX_CHART_COLUMNS:
+            raise ValueError("The cleaned dataset is empty or has too many columns.")
         output = BytesIO()
         df.to_excel(output, index=False, engine="openpyxl")
         output.seek(0)
