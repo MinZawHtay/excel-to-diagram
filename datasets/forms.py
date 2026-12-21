@@ -117,8 +117,10 @@ class ColumnSelectionForm(forms.Form):
             (column, column) for column in columns
         ]
 
+        # Y-axis supports numeric and categorical/text columns.
+        self.numeric_columns = set(numeric_columns)
         self.fields["y_column"].choices = [
-            (column, column) for column in numeric_columns
+            (column, column) for column in columns
         ]
 
         self.fields["category_column"].choices = [
@@ -144,5 +146,13 @@ class ColumnSelectionForm(forms.Form):
                 "category_column",
                 "Category and Y-Axis must be different columns."
             )
+
+        aggregation = cleaned_data.get("aggregation")
+        if y_column and y_column not in getattr(self, "numeric_columns", set()):
+            if aggregation != "count":
+                self.add_error(
+                    "aggregation",
+                    "Text columns support Count aggregation only. Please choose Count."
+                )
 
         return cleaned_data
