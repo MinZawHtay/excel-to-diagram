@@ -22,6 +22,7 @@ class MultiFileMergeTests(SimpleTestCase):
 
         self.assertEqual(len(merged), 3)
         self.assertEqual(stats["duplicates_removed"], 1)
+        self.assertEqual(stats["missing_rows_removed"], 0)
         self.assertEqual(stats["files_merged"], 2)
 
     def test_duplicate_key_can_be_selected_by_employee(self):
@@ -59,4 +60,5 @@ class MultiFileMergeTests(SimpleTestCase):
 
         self.assertEqual(len(merged), 2)
         self.assertGreater(stats["missing_before"], 0)
+        self.assertEqual(stats["missing_rows_removed"], 1)
         self.assertEqual(stats["missing_after"], 0)
