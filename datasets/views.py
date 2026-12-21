@@ -150,7 +150,7 @@ def home(request):
                 context["chart_url"] = generate_chart(
                     df=df, result=result, x_column=x_column, y_column=y_column,
                     chart_type=chart_type, chart_title=chart_title,
-                    category_column=category_column,
+                    category_column=category_column, aggregation=aggregation,
                 )
                 context["selection_result"] = {
                     "x_column": x_column, "y_column": y_column,
