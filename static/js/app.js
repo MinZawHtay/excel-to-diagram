@@ -549,3 +549,144 @@ document.addEventListener("DOMContentLoaded", function () {
         console.error("Unable to render merged data preview:", error);
     }
 });
+
+
+/* TEMPORARY CLEANED DATASET SESSION + CHART SOURCE */
+document.addEventListener("DOMContentLoaded", function () {
+    const storageKey = "vizora.cleanedDataset.v1";
+    const embedded = document.getElementById("cleaned-dataset-json");
+    const source = document.getElementById("data-source");
+    const chartForm = document.querySelector(".column-form");
+    const cleanedPayload = document.getElementById("cleaned-data-payload");
+    const downloadForm = document.getElementById("download-cleaned-form");
+    const downloadPayload = document.getElementById("download-cleaned-payload");
+    const status = document.getElementById("cleaned-session-status");
+    const xSelect = document.getElementById("id_x_column");
+    const ySelect = document.getElementById("id_y_column");
+    const categorySelect = document.getElementById("id_category_column");
+    const datasetId = document.getElementById("id_dataset_id");
+
+    let cleanedJson = "";
+    let cleanedRows = [];
+
+    if (embedded) {
+        try {
+            const embeddedValue = JSON.parse(embedded.textContent);
+            cleanedJson = typeof embeddedValue === "string"
+                ? embeddedValue
+                : JSON.stringify(embeddedValue);
+            cleanedRows = JSON.parse(cleanedJson);
+            if (Array.isArray(cleanedRows) && cleanedRows.length) {
+                try {
+                    sessionStorage.setItem(storageKey, cleanedJson);
+                } catch (storageError) {
+                    console.warn("Cleaned dataset could not be retained in sessionStorage:", storageError);
+                }
+            }
+        } catch (error) {
+            console.error("Could not read the cleaned dataset:", error);
+        }
+    } else {
+        try {
+            cleanedJson = sessionStorage.getItem(storageKey) || "";
+            cleanedRows = cleanedJson ? JSON.parse(cleanedJson) : [];
+        } catch (error) {
+            console.warn("Could not restore the temporary cleaned dataset:", error);
+            cleanedJson = "";
+            cleanedRows = [];
+        }
+    }
+
+    const hasCleanedData = Array.isArray(cleanedRows) && cleanedRows.length > 0;
+    const originalChoices = {
+        x: xSelect ? Array.from(xSelect.options).map(option => [option.value, option.textContent]) : [],
+        y: ySelect ? Array.from(ySelect.options).map(option => [option.value, option.textContent]) : [],
+        category: categorySelect ? Array.from(categorySelect.options).map(option => [option.value, option.textContent]) : []
+    };
+
+    function setOptions(select, options, includeBlank) {
+        if (!select) return;
+        select.replaceChildren();
+        if (includeBlank) {
+            const blank = document.createElement("option");
+            blank.value = "";
+            blank.textContent = "No Category";
+            select.appendChild(blank);
+        }
+        options.forEach(function (value) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value;
+            select.appendChild(option);
+        });
+    }
+
+    function setSourceFields() {
+        if (!source) return;
+        const useCleaned = source.value === "cleaned";
+        if (cleanedPayload) cleanedPayload.value = useCleaned ? cleanedJson : "";
+        if (datasetId) datasetId.disabled = useCleaned;
+
+        if (useCleaned && hasCleanedData) {
+            const columns = Object.keys(cleanedRows[0] || {});
+            const numericColumns = columns.filter(function (column) {
+                const values = cleanedRows.map(row => row[column]).filter(value =>
+                    value !== null && value !== "" && value !== undefined
+                );
+                return values.length > 0 && values.every(value =>
+                    typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
+                );
+            });
+            setOptions(xSelect, columns, false);
+            setOptions(ySelect, numericColumns, false);
+            setOptions(categorySelect, columns, true);
+            if (status) status.textContent = "Temporary cleaned dataset ready · " + cleanedRows.length.toLocaleString() + " rows · " + columns.length + " columns.";
+        } else if (useCleaned) {
+            if (status) status.textContent = "No cleaned dataset in this tab session. Run Merge & Clean first.";
+            setOptions(xSelect, [], false);
+            setOptions(ySelect, [], false);
+            setOptions(categorySelect, [], true);
+        } else {
+            setOptions(xSelect, originalChoices.x.map(item => item[0]).filter(Boolean), false);
+            setOptions(ySelect, originalChoices.y.map(item => item[0]).filter(Boolean), false);
+            setOptions(categorySelect, originalChoices.category.filter(item => item[0]).map(item => item[0]), true);
+            if (status) status.textContent = "Using the saved uploaded dataset.";
+        }
+    }
+
+    if (source) {
+        if (hasCleanedData) source.value = "cleaned";
+        else if (datasetId && datasetId.value) source.value = "uploaded";
+        source.addEventListener("change", setSourceFields);
+        setSourceFields();
+    }
+
+    if (chartForm) {
+        chartForm.addEventListener("submit", function (event) {
+            if (source && source.value === "cleaned") {
+                if (!hasCleanedData) {
+                    event.preventDefault();
+                    if (status) status.textContent = "Run Merge & Clean before selecting this source.";
+                    return;
+                }
+                if (cleanedPayload) cleanedPayload.value = cleanedJson;
+            }
+        });
+    }
+
+    if (downloadForm) {
+        downloadForm.addEventListener("submit", function (event) {
+            if (!hasCleanedData) {
+                event.preventDefault();
+                if (status) status.textContent = "The temporary cleaned dataset is no longer available. Run Merge & Clean again.";
+                return;
+            }
+            if (downloadPayload) downloadPayload.value = cleanedJson;
+        });
+    }
+
+    // Keep the session-only dataset independent from the Generated Chart output.
+    window.addEventListener("pagehide", function () {
+        // sessionStorage is intentionally retained for this tab until it is closed.
+    });
+});
