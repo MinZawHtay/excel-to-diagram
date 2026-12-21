@@ -367,7 +367,9 @@
                         <label for="data-source">Data source</label>
                         <select name="data_source" id="data-source">
                             <option value="cleaned">Cleaned merged data (this session)</option>
+                            {% if dataset %}
                             <option value="uploaded" {% if not cleaned_data_json %}selected{% endif %}>Saved uploaded dataset</option>
+                            {% endif %}
                         </select>
                         <small>Cleaned data stays in this browser tab session and is not saved as a Dataset.</small>
                         <p id="cleaned-session-status" class="session-status" aria-live="polite"></p>
