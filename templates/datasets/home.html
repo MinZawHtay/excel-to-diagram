@@ -227,7 +227,11 @@
                         <h2>Combined Dataset</h2>
                         <p>{{ merge_result.files_merged }} files merged successfully.</p>
                     </div>
-                    <a href="{% url 'download_merged' %}" class="download-chart-button">↓ Download Excel</a>
+                    <form method="POST" action="{% url 'download_merged' %}" class="download-cleaned-form" id="download-cleaned-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="cleaned_data_json" id="download-cleaned-payload">
+                        <button type="submit" class="download-chart-button">↓ Download Excel</button>
+                    </form>
                 </div>
                 <div class="merge-stats-grid">
                     <div class="merge-stat-card"><span>Rows before</span><strong>{{ merge_result.rows_before }}</strong></div>
@@ -253,6 +257,9 @@
             {% if merge_preview %}
                 {{ merge_preview.records|json_script:"merge-preview-data" }}
                 {{ merge_preview.columns|json_script:"merge-preview-columns" }}
+            {% endif %}
+            {% if cleaned_data_json %}
+                {{ cleaned_data_json|json_script:"cleaned-dataset-json" }}
             {% endif %}
 
             {% if dataset and preview %}
@@ -332,6 +339,8 @@
             </section>
 
 
+            {% endif %}
+
             <!-- CHART BUILDER -->
             <section class="panel" id="builder-section">
 
@@ -350,11 +359,19 @@
 
                     {% csrf_token %}
 
-                    <input type="hidden"
-                           name="action"
-                           value="select_columns">
-
+                    <input type="hidden" name="action" value="select_columns">
+                    <input type="hidden" name="cleaned_data_json" id="cleaned-data-payload">
                     {{ column_form.dataset_id }}
+
+                    <div class="field-group chart-source-field">
+                        <label for="data-source">Data source</label>
+                        <select name="data_source" id="data-source">
+                            <option value="cleaned">Cleaned merged data (this session)</option>
+                            <option value="uploaded" {% if not cleaned_data_json %}selected{% endif %}>Saved uploaded dataset</option>
+                        </select>
+                        <small>Cleaned data stays in this browser tab session and is not saved as a Dataset.</small>
+                        <p id="cleaned-session-status" class="session-status" aria-live="polite"></p>
+                    </div>
 
                     <div class="selection-grid">
 
@@ -604,14 +621,14 @@
 
 
             <!-- JSON DATA -->
-            {{ preview.records|json_script:"preview-data" }}
-            {{ preview.columns|json_script:"column-data" }}
+            {% if preview %}
+                {{ preview.records|json_script:"preview-data" }}
+                {{ preview.columns|json_script:"column-data" }}
+            {% endif %}
 
             {% if selection_preview %}
                 {{ selection_preview.records|json_script:"selection-data" }}
                 {{ selection_preview.columns|json_script:"selection-columns" }}
-            {% endif %}
-
             {% endif %}
 
 
