@@ -645,7 +645,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     value !== null && value !== "" && value !== undefined
                 );
                 return values.length > 0 && values.every(value =>
-                    typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
+                    typeof value === "number"
                 );
             });
             setOptions(xSelect, columns, false);
@@ -675,14 +675,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 value !== null && value !== "" && value !== undefined
             );
             numeric = values.length > 0 && values.every(value =>
-                typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
+                typeof value === "number"
             );
         } else {
             const values = uploadedRows.map(row => row[selectedColumn]).filter(value =>
                 value !== null && value !== "" && value !== undefined
             );
             numeric = values.length > 0 && values.every(value =>
-                typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
+                typeof value === "number"
             );
         }
         const choices = numeric
