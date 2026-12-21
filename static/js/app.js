@@ -484,3 +484,68 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }, { passive: true });
 });
+
+
+/* MULTI-FILE MERGE UPLOAD AND PREVIEW */
+document.addEventListener("DOMContentLoaded", function () {
+    const input = document.getElementById("merge_files");
+    const label = document.querySelector(".merge-upload-area");
+    const names = document.getElementById("merge-file-names");
+
+    if (input && names) {
+        input.addEventListener("change", function () {
+            const files = Array.from(input.files || []);
+            names.textContent = files.length ? files.map(file => file.name).join(" · ") : "No files selected";
+        });
+    }
+    if (input && label) {
+        ["dragenter", "dragover"].forEach(name => label.addEventListener(name, event => {
+            event.preventDefault();
+            label.classList.add("is-dragover");
+        }));
+        ["dragleave", "drop"].forEach(name => label.addEventListener(name, event => {
+            event.preventDefault();
+            label.classList.remove("is-dragover");
+        }));
+        label.addEventListener("drop", function (event) {
+            const files = event.dataTransfer && event.dataTransfer.files;
+            if (!files || !files.length) return;
+            try {
+                const transfer = new DataTransfer();
+                Array.from(files).forEach(file => transfer.items.add(file));
+                input.files = transfer.files;
+                input.dispatchEvent(new Event("change", {bubbles: true}));
+            } catch (error) {
+                console.warn("Unable to attach dropped files:", error);
+            }
+        });
+    }
+
+    const previewElement = document.getElementById("merge-preview-data");
+    const columnsElement = document.getElementById("merge-preview-columns");
+    if (!previewElement || !columnsElement) return;
+    try {
+        const records = JSON.parse(previewElement.textContent);
+        const columns = JSON.parse(columnsElement.textContent);
+        const header = document.getElementById("merge-table-header");
+        const body = document.getElementById("merge-table-body");
+        if (!header || !body) return;
+        columns.forEach(column => {
+            const th = document.createElement("th");
+            th.textContent = column;
+            header.appendChild(th);
+        });
+        records.forEach(record => {
+            const tr = document.createElement("tr");
+            columns.forEach(column => {
+                const td = document.createElement("td");
+                const value = record[column];
+                td.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
+                tr.appendChild(td);
+            });
+            body.appendChild(tr);
+        });
+    } catch (error) {
+        console.error("Unable to render merged data preview:", error);
+    }
+});
