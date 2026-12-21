@@ -564,6 +564,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const xSelect = document.getElementById("id_x_column");
     const ySelect = document.getElementById("id_y_column");
     const categorySelect = document.getElementById("id_category_column");
+    const aggregationSelect = document.getElementById("id_aggregation");
     const datasetId = document.getElementById("id_dataset_id");
 
     let cleanedJson = "";
@@ -641,7 +642,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 );
             });
             setOptions(xSelect, columns, false);
-            setOptions(ySelect, numericColumns, false);
+            setOptions(ySelect, columns, false);
             setOptions(categorySelect, columns, true);
             if (status) status.textContent = "Temporary cleaned dataset ready · " + cleanedRows.length.toLocaleString() + " rows · " + columns.length + " columns." + (sessionStored ? " Stored only for this tab session." : " Browser storage limit reached; use it before leaving this page.");
         } else if (useCleaned) {
@@ -655,7 +656,40 @@ document.addEventListener("DOMContentLoaded", function () {
             setOptions(categorySelect, originalChoices.category.filter(item => item[0]).map(item => item[0]), true);
             if (status) status.textContent = "Using the saved uploaded dataset.";
         }
+        updateAggregationOptions();
     }
+
+    function updateAggregationOptions() {
+        if (!aggregationSelect || !ySelect) return;
+        const selectedColumn = ySelect.value;
+        let numeric = false;
+        if (source && source.value === "cleaned" && hasCleanedData) {
+            const values = cleanedRows.map(row => row[selectedColumn]).filter(value =>
+                value !== null && value !== "" && value !== undefined
+            );
+            numeric = values.length > 0 && values.every(value =>
+                typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
+            );
+        } else {
+            numeric = originalChoices.y.some(item => item[0] === selectedColumn);
+        }
+        const choices = numeric
+            ? [["sum", "Sum"], ["mean", "Average"], ["count", "Count"], ["min", "Minimum"], ["max", "Maximum"]]
+            : [["count", "Count"]];
+        const previous = aggregationSelect.value;
+        aggregationSelect.replaceChildren();
+        choices.forEach(([value, label]) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = label;
+            aggregationSelect.appendChild(option);
+        });
+        aggregationSelect.value = choices.some(item => item[0] === previous)
+            ? previous
+            : (numeric ? "sum" : "count");
+    }
+
+    if (ySelect) ySelect.addEventListener("change", updateAggregationOptions);
 
     if (source) {
         if (hasCleanedData) source.value = "cleaned";
