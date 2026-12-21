@@ -7,9 +7,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Excel to Diagram</title>
+    <title>Vizora — Turn Data Into Visual Stories</title>
+    <meta name="description" content="Vizora transforms Excel and CSV data into clear, beautiful visual stories.">
 
-    <link rel="icon" href="data:,">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2300D4FF'/%3E%3Cstop offset='1' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230B1020'/%3E%3Cpath d='M13 17h10l9 24 9-24h10L36 49H28z' fill='url(%23g)'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 
@@ -20,10 +21,21 @@
     <aside class="sidebar">
 
         <div class="brand">
-            <div class="brand-icon">E</div>
+            <div class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="38" height="38" role="img" aria-label="Vizora logo">
+                    <defs>
+                        <linearGradient id="vizora-gradient" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#00D4FF"/>
+                            <stop offset="100%" stop-color="#8B5CF6"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M5 9h9l10 25L34 9h9L27 40h-7z" fill="url(#vizora-gradient)"/>
+                    <path d="M24 34l10-25h9L29 40h-5z" fill="#FFFFFF" opacity=".16"/>
+                </svg>
+            </div>
             <div>
-                <h2>Excel Diagram</h2>
-                <span>Data Visualization</span>
+                <h2>Vizora</h2>
+                <span>Turn Data Into Visual Stories</span>
             </div>
         </div>
 
@@ -52,7 +64,7 @@
         <div class="sidebar-footer">
             <div class="footer-icon">⚡</div>
             <div>
-                <strong>Excel to Diagram</strong>
+                <strong>Vizora</strong>
                 <span>Phase 3 · Chart Selection</span>
             </div>
         </div>
@@ -516,7 +528,7 @@
 
 
             <footer class="page-footer">
-                Excel to Diagram · Data Visualization Platform
+                Vizora · Turn Data Into Visual Stories
             </footer>
 
         </div>
