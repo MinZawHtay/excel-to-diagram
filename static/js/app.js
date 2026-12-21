@@ -568,6 +568,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let cleanedJson = "";
     let cleanedRows = [];
+    let sessionStored = false;
 
     if (embedded) {
         try {
@@ -579,6 +580,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (Array.isArray(cleanedRows) && cleanedRows.length) {
                 try {
                     sessionStorage.setItem(storageKey, cleanedJson);
+                    sessionStored = true;
                 } catch (storageError) {
                     console.warn("Cleaned dataset could not be retained in sessionStorage:", storageError);
                 }
@@ -590,6 +592,7 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             cleanedJson = sessionStorage.getItem(storageKey) || "";
             cleanedRows = cleanedJson ? JSON.parse(cleanedJson) : [];
+            sessionStored = !!cleanedJson;
         } catch (error) {
             console.warn("Could not restore the temporary cleaned dataset:", error);
             cleanedJson = "";
@@ -640,7 +643,7 @@ document.addEventListener("DOMContentLoaded", function () {
             setOptions(xSelect, columns, false);
             setOptions(ySelect, numericColumns, false);
             setOptions(categorySelect, columns, true);
-            if (status) status.textContent = "Temporary cleaned dataset ready · " + cleanedRows.length.toLocaleString() + " rows · " + columns.length + " columns.";
+            if (status) status.textContent = "Temporary cleaned dataset ready · " + cleanedRows.length.toLocaleString() + " rows · " + columns.length + " columns." + (sessionStored ? " Stored only for this tab session." : " Browser storage limit reached; use it before leaving this page.");
         } else if (useCleaned) {
             if (status) status.textContent = "No cleaned dataset in this tab session. Run Merge & Clean first.";
             setOptions(xSelect, [], false);
