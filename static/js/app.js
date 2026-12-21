@@ -456,3 +456,31 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 });
+
+
+/* ==========================================
+   AMBIENT 3D LIGHT — POINTER-TRACKED GLOW
+========================================== */
+document.addEventListener("DOMContentLoaded", function () {
+    const reduceMotion = window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finePointer = window.matchMedia &&
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (reduceMotion || !finePointer) return;
+
+    const root = document.documentElement;
+    let frame = null;
+    let lastX = 0;
+    let lastY = 0;
+
+    document.addEventListener("pointermove", function (event) {
+        lastX = (event.clientX / window.innerWidth) * 100;
+        lastY = (event.clientY / window.innerHeight) * 100;
+        if (frame) return;
+        frame = requestAnimationFrame(function () {
+            root.style.setProperty("--pointer-x", lastX.toFixed(2) + "%");
+            root.style.setProperty("--pointer-y", lastY.toFixed(2) + "%");
+            frame = null;
+        });
+    }, { passive: true });
+});
