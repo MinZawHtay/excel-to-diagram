@@ -570,6 +570,13 @@ document.addEventListener("DOMContentLoaded", function () {
     let cleanedJson = "";
     let cleanedRows = [];
     let sessionStored = false;
+    let uploadedRows = [];
+    try {
+        const uploadedElement = document.getElementById("preview-data");
+        uploadedRows = uploadedElement ? JSON.parse(uploadedElement.textContent) : [];
+    } catch (error) {
+        uploadedRows = [];
+    }
 
     if (embedded) {
         try {
@@ -671,7 +678,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
             );
         } else {
-            numeric = originalChoices.y.some(item => item[0] === selectedColumn);
+            const values = uploadedRows.map(row => row[selectedColumn]).filter(value =>
+                value !== null && value !== "" && value !== undefined
+            );
+            numeric = values.length > 0 && values.every(value =>
+                typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))
+            );
         }
         const choices = numeric
             ? [["sum", "Sum"], ["mean", "Average"], ["count", "Count"], ["min", "Minimum"], ["max", "Maximum"]]
