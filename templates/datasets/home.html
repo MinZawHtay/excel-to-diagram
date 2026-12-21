@@ -199,7 +199,7 @@
                             <label for="missing_strategy">Missing values</label>
                             <select id="missing_strategy" name="missing_strategy">
                                 <option value="keep">Keep missing values</option>
-                                <option value="drop">Remove rows with missing values</option>
+                                <option value="drop" selected>Remove rows with missing values</option>
                                 <option value="fill">Fill numeric with median, text with mode</option>
                             </select>
                             <small>Choose how blank cells should be handled.</small>
@@ -232,6 +232,7 @@
                 <div class="merge-stats-grid">
                     <div class="merge-stat-card"><span>Rows before</span><strong>{{ merge_result.rows_before }}</strong></div>
                     <div class="merge-stat-card"><span>Rows after</span><strong>{{ merge_result.rows_after }}</strong></div>
+                    <div class="merge-stat-card"><span>Rows removed for missing data</span><strong>{{ merge_result.missing_rows_removed }}</strong></div>
                     <div class="merge-stat-card"><span>Duplicates removed</span><strong>{{ merge_result.duplicates_removed }}</strong></div>
                     <div class="merge-stat-card"><span>Missing cells</span><strong>{{ merge_result.missing_before }} → {{ merge_result.missing_after }}</strong></div>
                 </div>
