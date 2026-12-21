@@ -3200,3 +3200,22 @@ body {
     line-height: 1.3;
     letter-spacing: .1px;
 }
+
+
+/* Restore original Vizora V mark; remove unwanted green accents */
+.brand-icon {
+    background: linear-gradient(145deg, #111a35 0%, #17264a 100%);
+    border: 1px solid rgba(79, 109, 245, .22);
+    box-shadow: 0 8px 20px rgba(19, 34, 75, .18),
+                inset 0 1px 0 rgba(255,255,255,.08);
+}
+.brand-icon svg {
+    width: 38px;
+    height: 38px;
+}
+.brand h2 {
+    background: linear-gradient(100deg, #00bfe8 0%, #6577f5 52%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
