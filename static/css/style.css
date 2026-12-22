@@ -3264,3 +3264,9 @@ body {
     border-radius: 8px;
     padding: 7px 12px;
 }
+
+
+/* AUTOMATIC CLEANING REVIEW FLOW */
+#builder-section[hidden] { display: none !important; }
+.merge-result-panel #continue-to-chart-builder { margin-top: 22px; }
+.merge-result-panel .merge-stats-grid { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
