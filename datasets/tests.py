@@ -22,7 +22,7 @@ class MultiFileMergeTests(SimpleTestCase):
 
         self.assertEqual(len(merged), 3)
         self.assertEqual(stats["duplicates_removed"], 1)
-        self.assertEqual(stats["missing_rows_removed"], 0)
+        self.assertEqual(stats["missing_after"], 0)
         self.assertEqual(stats["files_merged"], 2)
 
     def test_duplicate_key_can_be_selected_by_employee(self):
@@ -43,22 +43,21 @@ class MultiFileMergeTests(SimpleTestCase):
         self.assertEqual(len(merged), 1)
         self.assertEqual(stats["duplicates_removed"], 1)
 
-    def test_drop_missing_rows_option(self):
+    def test_auto_fills_numeric_median_and_text_mode_and_removes_empty_column(self):
         first = self.make_csv(
             "first.csv",
-            "Employee,Department\nMg Mg,HR\nAung Aung,\n",
+            "Employee,Department,Score,Unused\nMg Mg,HR,10,\nAung Aung,,30,\n",
         )
         second = self.make_csv(
             "second.csv",
-            "Employee,Department\nKyaw Kyaw,Service\n",
+            "Employee,Department,Score,Unused\nKyaw Kyaw,HR,,\n",
         )
 
-        merged, stats = build_merged_dataset(
-            [first, second],
-            missing_strategy="drop",
-        )
+        merged, stats = build_merged_dataset([first, second])
 
-        self.assertEqual(len(merged), 2)
-        self.assertGreater(stats["missing_before"], 0)
-        self.assertEqual(stats["missing_rows_removed"], 1)
+        self.assertEqual(merged["Score"].tolist(), [10.0, 30.0, 20.0])
+        self.assertEqual(merged["Department"].tolist(), ["HR", "HR", "HR"])
+        self.assertNotIn("Unused", merged.columns)
+        self.assertEqual(stats["missing_filled"], 2)
+        self.assertEqual(stats["empty_columns_removed"], 1)
         self.assertEqual(stats["missing_after"], 0)
