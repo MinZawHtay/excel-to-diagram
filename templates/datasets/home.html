@@ -178,7 +178,7 @@
                     <div>
                         <span class="eyebrow">STEP 02</span>
                         <h2>Merge & Clean Multiple Files</h2>
-                        <p>Combine project spreadsheets into one cleaned Excel workbook.</p>
+                        <p>Upload your project files once. Vizora automatically merges and cleans them for review.</p>
                     </div>
                     <span class="step-badge">DATA PREPARATION</span>
                 </div>
@@ -196,24 +196,15 @@
 
                     <div class="merge-options-grid">
                         <div class="field-group">
-                            <label for="missing_strategy">Missing values</label>
-                            <select id="missing_strategy" name="missing_strategy">
-                                <option value="keep">Keep missing values</option>
-                                <option value="drop" selected>Remove rows with missing values</option>
-                                <option value="fill">Fill numeric with median, text with mode</option>
-                            </select>
-                            <small>Choose how blank cells should be handled.</small>
-                        </div>
-                        <div class="field-group">
-                            <label for="duplicate_columns">Duplicate matching columns</label>
+                            <label for="duplicate_columns">Duplicate matching columns (optional)</label>
                             <input type="text" id="duplicate_columns" name="duplicate_columns" placeholder="e.g. Employee, Department, Holding">
-                            <small>Comma-separated. Leave blank to compare all columns.</small>
+                            <small>Leave blank to detect duplicates using all columns.</small>
                         </div>
                     </div>
 
                     <div class="merge-note">
-                        <strong>Safe by design</strong>
-                        <span>Your original uploads are never modified. Columns with the same name (ignoring letter case and spaces) are aligned automatically.</span>
+                        <strong>Automatic cleaning · Original files stay unchanged</strong>
+                        <span>Vizora aligns matching columns, removes empty columns and duplicate rows, fills numeric blanks with the median and text blanks with the most common value. You can review the report and preview before charting.</span>
                     </div>
                     <button type="submit" class="primary-button merge-submit-button">Merge & Clean Files →</button>
                 </form>
@@ -236,13 +227,15 @@
                 <div class="merge-stats-grid">
                     <div class="merge-stat-card"><span>Rows before</span><strong>{{ merge_result.rows_before }}</strong></div>
                     <div class="merge-stat-card"><span>Rows after</span><strong>{{ merge_result.rows_after }}</strong></div>
-                    <div class="merge-stat-card"><span>Rows removed for missing data</span><strong>{{ merge_result.missing_rows_removed }}</strong></div>
+                    <div class="merge-stat-card"><span>Missing cells filled</span><strong>{{ merge_result.missing_filled }}</strong></div>
                     <div class="merge-stat-card"><span>Duplicates removed</span><strong>{{ merge_result.duplicates_removed }}</strong></div>
-                    <div class="merge-stat-card"><span>Missing cells</span><strong>{{ merge_result.missing_before }} → {{ merge_result.missing_after }}</strong></div>
+                    <div class="merge-stat-card"><span>Empty columns removed</span><strong>{{ merge_result.empty_columns_removed }}</strong></div>
+                    <div class="merge-stat-card"><span>Missing cells remaining</span><strong>{{ merge_result.missing_after }}</strong></div>
                 </div>
                 <div class="merge-file-summary">
                     <strong>Included files</strong><span>{{ merge_result.file_names|join:", " }}</span>
                     <strong>Duplicate check</strong><span>{{ merge_result.duplicate_columns|join:", " }}</span>
+                    <strong>Removed empty columns</strong><span>{{ merge_result.empty_column_names|join:", "|default:"None" }}</span>
                 </div>
                 <div class="table-wrapper">
                     <table class="data-table">
@@ -250,7 +243,8 @@
                         <tbody id="merge-table-body"></tbody>
                     </table>
                 </div>
-                <div class="table-footer">Showing up to 100 cleaned records.</div>
+                <div class="table-footer">Showing up to 100 cleaned records. The original uploads were not changed.</div>
+                <button type="button" class="primary-button merge-submit-button" id="continue-to-chart-builder">Review complete — Continue to Chart Builder →</button>
             </section>
             {% endif %}
 
@@ -342,7 +336,7 @@
             {% endif %}
 
             <!-- CHART BUILDER -->
-            <section class="panel" id="builder-section">
+            <section class="panel" id="builder-section" {% if merge_result and not selection_result %}hidden{% endif %}>
 
                 <div class="section-heading">
                     <div>
