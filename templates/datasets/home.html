@@ -171,9 +171,18 @@
                     <div class="merge-stat-card"><span>Missing cells remaining</span><strong>{{ merge_result.missing_after }}</strong></div>
                 </div>
                 <div class="merge-file-summary">
-                    <strong>Included files</strong><span>{{ merge_result.file_names|join:", " }}</span>
-                    <strong>Duplicate check</strong><span>{{ merge_result.duplicate_columns|join:", " }}</span>
-                    <strong>Removed empty columns</strong><span>{{ merge_result.empty_column_names|join:", "|default:"None" }}</span>
+                    <div class="merge-summary-item">
+                        <span class="merge-summary-label">Included files</span>
+                        <strong class="merge-summary-value">{{ merge_result.file_names|join:", " }}</strong>
+                    </div>
+                    <div class="merge-summary-item">
+                        <span class="merge-summary-label">Duplicate check</span>
+                        <strong class="merge-summary-value">{{ merge_result.duplicate_columns|join:", " }}</strong>
+                    </div>
+                    <div class="merge-summary-item">
+                        <span class="merge-summary-label">Removed empty columns</span>
+                        <strong class="merge-summary-value">{{ merge_result.empty_column_names|join:", "|default:"None" }}</strong>
+                    </div>
                 </div>
                 <div class="table-wrapper">
                     <table class="data-table">
