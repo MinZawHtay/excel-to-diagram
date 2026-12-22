@@ -3242,7 +3242,7 @@ body {
 .merge-stat-card strong{color:var(--text-primary,#172033);font-size:1.35rem;overflow-wrap:anywhere}
 .merge-file-summary{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;margin:14px 0 20px;font-size:.88rem}
 .merge-file-summary strong{color:var(--text-primary,#172033)}
-.merge-file-summary span{color:var(--text-secondary,#64748b);overflow-wrap:anywhere}
+.merge-file-summary span{color:#2563eb;font-weight:600;overflow-wrap:anywhere}
 @media(max-width:760px){.merge-options-grid{grid-template-columns:1fr}.merge-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.merge-file-summary{grid-template-columns:1fr;gap:5px}}
 
 
