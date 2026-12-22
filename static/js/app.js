@@ -742,3 +742,16 @@ document.addEventListener("DOMContentLoaded", function () {
         // sessionStorage is intentionally retained for this tab until it is closed.
     });
 });
+
+
+/* AUTOMATIC CLEANING REVIEW GATE */
+document.addEventListener("DOMContentLoaded", function () {
+    const continueButton = document.getElementById("continue-to-chart-builder");
+    const builder = document.getElementById("builder-section");
+    if (!continueButton || !builder) return;
+
+    continueButton.addEventListener("click", function () {
+        builder.hidden = false;
+        builder.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+});
