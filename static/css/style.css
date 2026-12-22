@@ -3244,3 +3244,23 @@ body {
 .merge-file-summary strong{color:var(--text-primary,#172033)}
 .merge-file-summary span{color:var(--text-secondary,#64748b);overflow-wrap:anywhere}
 @media(max-width:760px){.merge-options-grid{grid-template-columns:1fr}.merge-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.merge-file-summary{grid-template-columns:1fr;gap:5px}}
+
+
+
+/* FIX: Improve project file picker text contrast on dark theme */
+.merge-upload-area strong {
+    color: #f1f5ff !important;
+}
+.merge-upload-area span:not(.merge-upload-icon) {
+    color: #c5d2ee !important;
+}
+.merge-upload-area small,
+.merge-file-list {
+    color: #9fb2d8 !important;
+}
+.merge-upload-area .merge-file-list {
+    background: rgba(91, 140, 255, .10);
+    border: 1px solid rgba(139, 159, 255, .20);
+    border-radius: 8px;
+    padding: 7px 12px;
+}
