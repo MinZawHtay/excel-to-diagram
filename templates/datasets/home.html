@@ -248,6 +248,25 @@
             </section>
             {% endif %}
 
+            {% if auto_charts %}
+            <section class="panel automatic-analysis-panel" id="automatic-analysis">
+                <div class="section-heading">
+                    <div><span class="eyebrow">AUTOMATIC ANALYSIS</span><h2>Your Charts Are Ready</h2><p>Vizora selected suitable columns and generated these charts automatically. No chart configuration required.</p></div>
+                    <span class="success-badge">{{ auto_charts|length }} CHARTS</span>
+                </div>
+                <div class="automatic-chart-grid">
+                    {% for chart in auto_charts %}
+                    <article class="automatic-chart-card">
+                        <div class="chart-heading"><div><strong>{{ chart.title }}</strong><p>{{ chart.type }} · {{ chart.x_column }} / {{ chart.y_column }}</p></div><a href="{{ chart.url }}" download class="download-chart-button">↓ PNG</a></div>
+                        <img src="{{ chart.url }}" alt="{{ chart.title }}" class="generated-chart-image">
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+            {% elif merge_result %}
+            <section class="panel"><h2>Automatic charts unavailable</h2><p>The cleaned dataset has no suitable numeric columns. You can still download the cleaned Excel file.</p></section>
+            {% endif %}
+
             {% if merge_preview %}
                 {{ merge_preview.records|json_script:"merge-preview-data" }}
                 {{ merge_preview.columns|json_script:"merge-preview-columns" }}
