@@ -1,6 +1,7 @@
 import json
 import logging
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 import pandas as pd
 
@@ -61,6 +62,78 @@ def _generate_automatic_charts(df):
     return charts[:12]
 
 
+
+def _build_data_insights(df):
+    """Generate explainable insights locally without sending data to an AI provider."""
+    insights = []
+    numeric = [col for col in df.columns if pd.api.types.is_numeric_dtype(df[col]) and not pd.api.types.is_bool_dtype(df[col])]
+    categorical = [col for col in df.columns if col not in numeric and df[col].nunique(dropna=True) > 1]
+    for column in numeric[:4]:
+        values = pd.to_numeric(df[column], errors="coerce").dropna()
+        if not values.empty:
+            insights.append({
+                "title": f"{column}: numeric summary",
+                "detail": f"Average {values.mean():,.2f}; median {values.median():,.2f}; range {values.min():,.2f} to {values.max():,.2f}.",
+            })
+    for column in categorical[:4]:
+        counts = df[column].astype("string").value_counts(dropna=True)
+        if not counts.empty:
+            label = str(counts.index[0])
+            share = counts.iloc[0] / max(len(df), 1) * 100
+            insights.append({
+                "title": f"{column}: most common value",
+                "detail": f"{label} appears {int(counts.iloc[0]):,} times ({share:.1f}% of records).",
+            })
+    return insights[:8] or [{
+        "title": "Dataset overview",
+        "detail": "The dataset is ready for review. More patterns may appear when columns contain useful variation.",
+    }]
+
+
+def download_insights_pdf(request):
+    if request.method != "POST":
+        raise Http404("Submit the temporary cleaned dataset to export a report.")
+    raw_payload = request.POST.get("cleaned_data_json", "")
+    if not raw_payload or len(raw_payload.encode("utf-8")) > MAX_TEMP_CHART_PAYLOAD:
+        raise Http404("The temporary cleaned dataset is unavailable. Please run Merge & Clean again.")
+    try:
+        records = json.loads(raw_payload)
+        if not isinstance(records, list) or not records or len(records) > MAX_CHART_ROWS:
+            raise ValueError("Invalid cleaned dataset.")
+        df = pd.DataFrame.from_records(records)
+        if df.empty or df.shape[1] > MAX_CHART_COLUMNS:
+            raise ValueError("The cleaned dataset is empty or has too many columns.")
+        from reportlab.lib import colors
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import mm
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+        output = BytesIO()
+        document = SimpleDocTemplate(output, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=18*mm, bottomMargin=18*mm, title="Vizora Data Insights Report")
+        styles = getSampleStyleSheet()
+        styles.add(ParagraphStyle(name="VizoraSmall", parent=styles["BodyText"], fontSize=8, leading=11, textColor=colors.HexColor("#475569")))
+        story = [Paragraph("Vizora Data Insights Report", styles["Title"]), Paragraph("Generated locally from your temporary cleaned dataset.", styles["VizoraSmall"]), Spacer(1, 8*mm)]
+        summary = [["Metric", "Value"], ["Total records", f"{len(df):,}"], ["Total columns", f"{len(df.columns):,}"], ["Numeric columns", f"{sum(pd.api.types.is_numeric_dtype(df[x]) and not pd.api.types.is_bool_dtype(df[x]) for x in df.columns):,}"]]
+        table = Table(summary, colWidths=[75*mm, 75*mm])
+        table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#172b55")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.4,colors.HexColor("#dbe3ef")),("PADDING",(0,0),(-1,-1),7)]))
+        story.extend([Paragraph("Dataset summary", styles["Heading2"]), table, Spacer(1, 6*mm), Paragraph("Automated insights", styles["Heading2"])])
+        for item in _build_data_insights(df):
+            story.extend([Paragraph(f"<b>{escape(item['title'])}</b><br/>{escape(item['detail'])}", styles["BodyText"]), Spacer(1, 3*mm)])
+        story.append(Paragraph("Column profile", styles["Heading2"]))
+        profile = [["Column", "Data type", "Unique", "Missing"]]
+        for column in df.columns[:40]:
+            profile.append([Paragraph(escape(str(column)), styles["VizoraSmall"]), str(df[column].dtype), f"{df[column].nunique(dropna=True):,}", f"{int(df[column].isna().sum()):,}"])
+        profile_table = Table(profile, repeatRows=1, colWidths=[65*mm, 35*mm, 30*mm, 25*mm])
+        profile_table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#172b55")),("TEXTCOLOR",(0,0),(-1,0),colors.white),("GRID",(0,0),(-1,-1),.35,colors.HexColor("#dbe3ef")),("PADDING",(0,0),(-1,-1),5),("FONTSIZE",(0,0),(-1,-1),8)]))
+        story.append(profile_table)
+        document.build(story)
+        output.seek(0)
+        return FileResponse(output, as_attachment=True, filename="vizora-data-insights-report.pdf", content_type="application/pdf")
+    except Exception as error:
+        logger.exception("Unable to create temporary PDF insights report")
+        raise Http404("The PDF report could not be created.") from error
+
+
 def home(request):
     context = {
         "form": DatasetUploadForm(),
@@ -112,6 +185,7 @@ def home(request):
                 ),
                 "rows_removed": stats["rows_before"] - stats["rows_after"],
             }
+            context["ai_insights"] = _build_data_insights(merged_df)
             context["auto_charts"] = _generate_automatic_charts(merged_df)
             context["merge_preview"] = {
                 "columns": preview["columns"],
