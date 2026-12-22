@@ -530,21 +530,46 @@ document.addEventListener("DOMContentLoaded", function () {
         const header = document.getElementById("merge-table-header");
         const body = document.getElementById("merge-table-body");
         if (!header || !body) return;
-        columns.forEach(column => {
-            const th = document.createElement("th");
-            th.textContent = column;
-            header.appendChild(th);
-        });
-        records.forEach(record => {
-            const tr = document.createElement("tr");
+        const filterColumn = document.getElementById("preview-filter-column");
+        const filterQuery = document.getElementById("preview-filter-query");
+        const clearFilter = document.getElementById("clear-preview-filter");
+        if (filterColumn) {
             columns.forEach(column => {
-                const td = document.createElement("td");
-                const value = record[column];
-                td.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
-                tr.appendChild(td);
+                const option = document.createElement("option");
+                option.value = column;
+                option.textContent = column;
+                filterColumn.appendChild(option);
             });
-            body.appendChild(tr);
+        }
+        function renderFilteredPreview() {
+            const selectedColumn = filterColumn ? filterColumn.value : "";
+            const query = filterQuery ? filterQuery.value.trim().toLocaleLowerCase() : "";
+            const filtered = records.filter(record => {
+                const candidates = selectedColumn ? [record[selectedColumn]] : columns.map(column => record[column]);
+                return !query || candidates.some(value => String(value ?? "").toLocaleLowerCase().includes(query));
+            });
+            body.replaceChildren();
+            filtered.forEach(record => {
+                const tr = document.createElement("tr");
+                columns.forEach(column => {
+                    const td = document.createElement("td");
+                    const value = record[column];
+                    td.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
+                    tr.appendChild(td);
+                });
+                body.appendChild(tr);
+            });
+            const footer = document.querySelector("#merge-result-section .table-footer");
+            if (footer) footer.textContent = "Showing " + filtered.length.toLocaleString() + " of " + records.length.toLocaleString() + " preview records (up to 100).";
+        }
+        if (filterColumn) filterColumn.addEventListener("change", renderFilteredPreview);
+        if (filterQuery) filterQuery.addEventListener("input", renderFilteredPreview);
+        if (clearFilter) clearFilter.addEventListener("click", function () {
+            if (filterColumn) filterColumn.value = "";
+            if (filterQuery) filterQuery.value = "";
+            renderFilteredPreview();
         });
+        renderFilteredPreview();
     } catch (error) {
         console.error("Unable to render merged data preview:", error);
     }
@@ -560,6 +585,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const cleanedPayload = document.getElementById("cleaned-data-payload");
     const downloadForm = document.getElementById("download-cleaned-form");
     const downloadPayload = document.getElementById("download-cleaned-payload");
+    const insightsPdfForm = document.getElementById("download-insights-pdf-form");
+    const insightsPdfPayload = document.getElementById("insights-pdf-payload");
     const status = document.getElementById("cleaned-session-status");
     const xSelect = document.getElementById("id_x_column");
     const ySelect = document.getElementById("id_y_column");
@@ -748,6 +775,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 return;
             }
             if (downloadPayload) downloadPayload.value = cleanedJson;
+        });
+    }
+
+    if (insightsPdfForm) {
+        insightsPdfForm.addEventListener("submit", function (event) {
+            if (!hasCleanedData) {
+                event.preventDefault();
+                if (status) status.textContent = "The temporary cleaned dataset is no longer available. Run Merge & Clean again.";
+                return;
+            }
+            if (insightsPdfPayload) insightsPdfPayload.value = cleanedJson;
         });
     }
 
