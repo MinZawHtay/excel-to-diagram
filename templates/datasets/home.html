@@ -162,6 +162,27 @@
                         <button type="submit" class="download-chart-button">↓ Download Excel</button>
                     </form>
                 </div>
+                {% if dashboard_insights %}
+                <section class="smart-insights">
+                    <div class="smart-insights-heading">
+                        <div><span class="eyebrow">SMART DATA OVERVIEW</span><h3>Dataset Health</h3><p>Key metrics calculated automatically from your cleaned dataset.</p></div>
+                        <div class="quality-score"><strong>{{ dashboard_insights.quality_score }}<small>/100</small></strong><span>{{ dashboard_insights.quality_label }} · Before cleaning</span></div>
+                    </div>
+                    <div class="smart-kpi-grid">
+                        <article class="smart-kpi-card"><span>Total records</span><strong>{{ dashboard_insights.total_records }}</strong><small>Rows available after cleaning</small></article>
+                        <article class="smart-kpi-card"><span>Total columns</span><strong>{{ dashboard_insights.total_columns }}</strong><small>{{ dashboard_insights.numeric_columns }} numeric · {{ dashboard_insights.categorical_columns }} categorical</small></article>
+                        <article class="smart-kpi-card"><span>Unique values</span><strong>{{ dashboard_insights.unique_values }}</strong><small>Distinct values across all columns</small></article>
+                        <article class="smart-kpi-card"><span>Rows removed</span><strong>{{ dashboard_insights.rows_removed }}</strong><small>Missing-data and duplicate cleanup</small></article>
+                    </div>
+                    <div class="before-after-panel">
+                        <div><span>BEFORE CLEANING</span><strong>{{ merge_result.rows_before }}</strong><small>Records received from all files</small></div>
+                        <div class="comparison-arrow">→</div>
+                        <div><span>AFTER CLEANING</span><strong>{{ merge_result.rows_after }}</strong><small>Records ready for analysis</small></div>
+                        <div class="comparison-change"><strong>{{ merge_result.duplicates_removed }}</strong><small>Duplicates removed</small></div>
+                        <div class="comparison-change"><strong>{{ merge_result.missing_filled }}</strong><small>Missing cells filled</small></div>
+                    </div>
+                </section>
+                {% endif %}
                 <div class="merge-stats-grid">
                     <div class="merge-stat-card"><span>Rows before</span><strong>{{ merge_result.rows_before }}</strong></div>
                     <div class="merge-stat-card"><span>Rows after</span><strong>{{ merge_result.rows_after }}</strong></div>
