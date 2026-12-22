@@ -47,12 +47,12 @@
                 <span>▦</span> Dashboard
             </a>
 
-            <a href="#upload-section" class="nav-item">
-                <span>⇧</span> Upload Dataset
+            <a href="#merge-section" class="nav-item">
+                <span>⇧</span> Upload Project Files
             </a>
 
             <a href="#merge-section" class="nav-item">
-                <span>⇄</span> Merge & Clean
+                <span>⇄</span> Auto Clean
             </a>
 
             <a href="#preview-section" class="nav-item">
@@ -118,67 +118,13 @@
             </section>
 
 
-            <!-- UPLOAD -->
-            <section class="panel" id="upload-section">
-
-                <div class="section-heading">
-                    <div>
-                        <span class="eyebrow">STEP 01</span>
-                        <h2>Upload Dataset</h2>
-                        <p>Select an Excel or CSV file.</p>
-                    </div>
-
-                    <span class="step-badge">UPLOAD</span>
-                </div>
-
-                <form method="POST"
-                      enctype="multipart/form-data"
-                      class="upload-form">
-
-                    {% csrf_token %}
-
-                    <input type="hidden" name="action" value="upload">
-
-                    <label for="id_file" class="upload-area">
-
-                        <div class="upload-icon">⇧</div>
-
-                        <h3>Choose your dataset</h3>
-
-                        <p>Click to select an Excel or CSV file.</p>
-
-                        <span class="file-types">
-                            XLSX · XLS · CSV · Maximum 10 MB
-                        </span>
-
-                        <span id="file-name" class="selected-file">
-                            No file selected
-                        </span>
-
-                    </label>
-
-                    {{ form.file }}
-
-                    {% if form.file.errors %}
-                        <div class="field-error">{{ form.file.errors }}</div>
-                    {% endif %}
-
-                    <button type="submit" class="primary-button">
-                        Upload Dataset →
-                    </button>
-
-                </form>
-            </section>
-
-
-
             <!-- MULTI-FILE MERGE & SMART DATA CLEANING -->
             <section class="panel merge-panel" id="merge-section">
                 <div class="section-heading">
                     <div>
-                        <span class="eyebrow">STEP 02</span>
-                        <h2>Merge & Clean Multiple Files</h2>
-                        <p>Upload your project files once. Vizora automatically merges and cleans them for review.</p>
+                        <span class="eyebrow">STEP 01</span>
+                        <h2>Upload Project Files Once</h2>
+                        <p>Upload all related project files together. Vizora will automatically align, merge, clean, and analyze them.</p>
                     </div>
                     <span class="step-badge">DATA PREPARATION</span>
                 </div>
@@ -194,17 +140,9 @@
                     </label>
                     <input type="file" id="merge_files" name="files" accept=".xlsx,.xls,.csv" multiple required class="merge-file-input">
 
-                    <div class="merge-options-grid">
-                        <div class="field-group">
-                            <label for="duplicate_columns">Duplicate matching columns (optional)</label>
-                            <input type="text" id="duplicate_columns" name="duplicate_columns" placeholder="e.g. Employee, Department, Holding">
-                            <small>Leave blank to detect duplicates using all columns.</small>
-                        </div>
-                    </div>
-
                     <div class="merge-note">
-                        <strong>Automatic cleaning · Original files stay unchanged</strong>
-                        <span>Vizora aligns matching columns, removes empty columns and duplicate rows, fills numeric blanks with the median and text blanks with the most common value. You can review the report and preview before charting.</span>
+                        <strong>Fully automatic preparation · No manual column mapping</strong>
+                        <span>Vizora detects matching column names across files, aligns the data, checks missing values and duplicates, and prepares a combined dataset for review. Original files stay unchanged.</span>
                     </div>
                     <button type="submit" class="primary-button merge-submit-button">Merge & Clean Files →</button>
                 </form>
