@@ -50,7 +50,6 @@ def home(request):
         try:
             merged_df, stats = build_merged_dataset(
                 request.FILES.getlist("files"),
-                missing_strategy=request.POST.get("missing_strategy", "drop"),
                 duplicate_columns=request.POST.get("duplicate_columns", "").strip(),
             )
             preview = get_dataset_preview(merged_df)
@@ -74,7 +73,7 @@ def home(request):
             )
             messages.success(
                 request,
-                "Files merged and cleaned. The cleaned dataset is temporary in this browser session.",
+                "Automatic cleaning completed. Review the cleaned preview before opening Chart Builder.",
             )
         except ValueError as error:
             messages.error(request, str(error))
@@ -170,7 +169,8 @@ def home(request):
                         "files_merged": "Temporary session dataset",
                         "rows_before": len(df), "rows_after": len(df),
                         "missing_rows_removed": 0, "duplicates_removed": 0,
-                        "missing_before": 0, "missing_after": 0,
+                        "missing_before": 0, "missing_filled": 0, "missing_after": 0,
+                        "empty_columns_removed": 0,
                         "file_names": ["Browser session data"],
                         "duplicate_columns": [],
                     }
