@@ -72,7 +72,8 @@ def home(request):
         "chart_url": None,
         "merge_result": None,
         "merge_preview": None,
-        "cleaned_data_json": None,\n        "auto_charts": [],
+        "cleaned_data_json": None,
+        "auto_charts": [],
     }
     dataset = None
     latest_dataset = Dataset.objects.order_by("-created_at").first()
@@ -87,7 +88,8 @@ def home(request):
             records = preview["records"]
             if isinstance(records, str):
                 records = json.loads(records)
-            context["merge_result"] = stats\n            context["auto_charts"] = _generate_automatic_charts(merged_df)
+            context["merge_result"] = stats
+            context["auto_charts"] = _generate_automatic_charts(merged_df)
             context["merge_preview"] = {
                 "columns": preview["columns"],
                 "records": records,
