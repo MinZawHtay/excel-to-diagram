@@ -9,7 +9,8 @@ MAX_TOTAL_SIZE = 50 * 1024 * 1024
 MAX_MERGED_ROWS = 100_000
 
 
-def build_merged_dataset(files, missing_strategy="keep", duplicate_columns=""):
+def build_merged_dataset(files, duplicate_columns=""):
+    """Merge uploaded spreadsheets and automatically clean the combined data."""
     if len(files) < 2:
         raise ValueError("Please select at least two files.")
     if len(files) > MAX_FILES:
@@ -49,7 +50,39 @@ def build_merged_dataset(files, missing_strategy="keep", duplicate_columns=""):
         raise ValueError(f"The merged dataset cannot exceed {MAX_MERGED_ROWS:,} rows.")
 
     rows_before = len(merged)
+    columns_before = len(merged.columns)
+
+    # Treat whitespace-only cells as missing values before cleaning.
+    for column in merged.columns:
+        if pd.api.types.is_object_dtype(merged[column]) or pd.api.types.is_string_dtype(merged[column]):
+            merged[column] = merged[column].replace(r"^\s*$", pd.NA, regex=True)
+
     missing_before = int(merged.isna().sum().sum())
+    empty_columns = [column for column in merged.columns if merged[column].isna().all()]
+    if empty_columns:
+        merged = merged.drop(columns=empty_columns)
+
+    missing_filled = 0
+    for column in merged.columns:
+        series = merged[column]
+        missing_count = int(series.isna().sum())
+        if not missing_count:
+            continue
+        if pd.api.types.is_numeric_dtype(series) and not pd.api.types.is_bool_dtype(series):
+            fill_value = series.median()
+        else:
+            modes = series.mode(dropna=True)
+            fill_value = modes.iloc[0] if not modes.empty else None
+        if fill_value is not None:
+            merged[column] = series.fillna(fill_value)
+            missing_filled += missing_count
+
+    missing_after_fill = int(merged.isna().sum().sum())
+    # Rows still missing a value (for example an all-null column after removal) cannot be charted reliably.
+    rows_before_missing_cleanup = len(merged)
+    merged = merged.dropna(axis=0, how="any")
+    missing_rows_removed = rows_before_missing_cleanup - len(merged)
+
     requested = [value.strip() for value in duplicate_columns.split(",") if value.strip()]
     if requested:
         lookup = {str(column).casefold(): str(column) for column in merged.columns}
@@ -60,37 +93,25 @@ def build_merged_dataset(files, missing_strategy="keep", duplicate_columns=""):
     else:
         duplicate_subset = list(merged.columns)
 
-    rows_before_missing_cleanup = len(merged)
-    if missing_strategy == "drop":
-        merged = merged.dropna(axis=0, how="any")
-    elif missing_strategy == "fill":
-        for column in merged.columns:
-            series = merged[column]
-            if not series.isna().any():
-                continue
-            if pd.api.types.is_numeric_dtype(series):
-                fill_value = series.median()
-            else:
-                modes = series.mode(dropna=True)
-                fill_value = modes.iloc[0] if not modes.empty else None
-            if fill_value is not None:
-                merged[column] = series.fillna(fill_value)
-    elif missing_strategy != "keep":
-        raise ValueError("Choose a valid missing-value cleaning method.")
-
-    rows_after_missing_cleanup = len(merged)
     before_dedup = len(merged)
     merged = merged.drop_duplicates(subset=duplicate_subset, keep="first")
+
     stats = {
         "files_merged": len(files),
         "rows_before": rows_before,
         "rows_after": len(merged),
         "columns": len(merged.columns),
+        "columns_before": columns_before,
+        "empty_columns_removed": len(empty_columns),
+        "empty_column_names": empty_columns,
         "missing_before": missing_before,
+        "missing_filled": missing_filled,
         "missing_after": int(merged.isna().sum().sum()),
-        "missing_rows_removed": rows_before_missing_cleanup - rows_after_missing_cleanup,
+        "missing_rows_removed": missing_rows_removed,
         "duplicates_removed": before_dedup - len(merged),
         "duplicate_columns": duplicate_subset,
         "file_names": [item.name for item in files],
     }
+    if merged.empty:
+        raise ValueError("Automatic cleaning removed all rows. Please review the uploaded files.")
     return merged, stats
