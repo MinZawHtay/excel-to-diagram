@@ -111,6 +111,14 @@ def build_merged_dataset(files, duplicate_columns=""):
         "duplicates_removed": before_dedup - len(merged),
         "duplicate_columns": duplicate_subset,
         "file_names": [item.name for item in files],
+        "data_quality_score": round(
+            max(0, min(100, (
+                1 - (missing_before / max(rows_before * max(columns_before, 1), 1))
+            ) * 100 - (
+                (before_dedup - len(merged)) / max(rows_before, 1) * 40
+            ))),
+            1,
+        ),
     }
     if merged.empty:
         raise ValueError("Automatic cleaning removed all rows. Please review the uploaded files.")
