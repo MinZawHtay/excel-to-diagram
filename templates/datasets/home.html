@@ -162,6 +162,13 @@
                         <button type="submit" class="download-chart-button">↓ Download Excel</button>
                     </form>
                 </div>
+                <div class="report-actions">
+                    <form method="POST" action="{% url 'download_insights_pdf' %}" id="download-insights-pdf-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="cleaned_data_json" id="insights-pdf-payload">
+                        <button type="submit" class="download-chart-button">↓ Download Insights PDF</button>
+                    </form>
+                </div>
                 {% if dashboard_insights %}
                 <section class="smart-insights">
                     <div class="smart-insights-heading">
@@ -173,6 +180,12 @@
                         <article class="smart-kpi-card"><span>Total columns</span><strong>{{ dashboard_insights.total_columns }}</strong><small>{{ dashboard_insights.numeric_columns }} numeric · {{ dashboard_insights.categorical_columns }} categorical</small></article>
                         <article class="smart-kpi-card"><span>Unique values</span><strong>{{ dashboard_insights.unique_values }}</strong><small>Distinct values across all columns</small></article>
                         <article class="smart-kpi-card"><span>Rows removed</span><strong>{{ dashboard_insights.rows_removed }}</strong><small>Missing-data and duplicate cleanup</small></article>
+                    </div>
+                    <div class="ai-insights-list">
+                        <div class="ai-insights-title"><span class="eyebrow">AUTOMATED DATA INSIGHTS</span><h3>Patterns Vizora Found</h3><p>These explainable observations are calculated locally from your data. No external AI service receives your files.</p></div>
+                        {% for insight in ai_insights %}
+                        <article class="ai-insight-item"><strong>{{ insight.title }}</strong><p>{{ insight.detail }}</p></article>
+                        {% endfor %}
                     </div>
                     <div class="before-after-panel">
                         <div><span>BEFORE CLEANING</span><strong>{{ merge_result.rows_before }}</strong><small>Records received from all files</small></div>
@@ -204,6 +217,13 @@
                         <span class="merge-summary-label">Removed empty columns</span>
                         <strong class="merge-summary-value">{{ merge_result.empty_column_names|join:", "|default:"None" }}</strong>
                     </div>
+                </div>
+                <div class="preview-filter-bar">
+                    <label for="preview-filter-column">Filter column</label>
+                    <select id="preview-filter-column"><option value="">All columns</option></select>
+                    <label for="preview-filter-query">Search values</label>
+                    <input type="search" id="preview-filter-query" placeholder="Type to filter the preview...">
+                    <button type="button" id="clear-preview-filter" class="download-chart-button">Clear</button>
                 </div>
                 <div class="table-wrapper">
                     <table class="data-table">
