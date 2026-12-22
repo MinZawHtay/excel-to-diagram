@@ -617,6 +617,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function setOptions(select, options, includeBlank) {
         if (!select) return;
+
+        // Keep the server-rendered/user-selected value when rebuilding options.
+        // Without this, a POST response or page refresh silently selects the first column.
+        const previousValue = select.value;
+
         select.replaceChildren();
         if (includeBlank) {
             const blank = document.createElement("option");
@@ -630,6 +635,15 @@ document.addEventListener("DOMContentLoaded", function () {
             option.textContent = value;
             select.appendChild(option);
         });
+
+        const hasPreviousValue = Array.from(select.options).some(
+            option => option.value === previousValue
+        );
+        if (hasPreviousValue) {
+            select.value = previousValue;
+        } else if (select.options.length) {
+            select.selectedIndex = 0;
+        }
     }
 
     function setSourceFields() {
