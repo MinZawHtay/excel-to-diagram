@@ -3315,3 +3315,133 @@ body {
 .preview-filter-bar select,.preview-filter-bar input{min-height:38px;border:1px solid var(--border-color,#dbe3ef);border-radius:8px;padding:7px 10px;background:var(--surface,#fff);color:var(--text-primary,#172033);font:inherit}
 .preview-filter-bar input{flex:1;min-width:170px}
 @media(max-width:620px){.ai-insights-list{grid-template-columns:1fr}.ai-insights-title{grid-column:auto}.report-actions{justify-content:stretch}.report-actions form,.report-actions button{width:100%}.preview-filter-bar{align-items:stretch;flex-direction:column}.preview-filter-bar select,.preview-filter-bar input{width:100%}}
+
+
+/* CLEANING REPORT — POLISHED VIZORA REPORT HEADER */
+.merge-result-panel {
+    isolation: isolate;
+    border: 1px solid rgba(119, 151, 255, .30);
+    background:
+        radial-gradient(ellipse at 0% 0%, rgba(44, 112, 235, .13), transparent 34%),
+        radial-gradient(ellipse at 100% 0%, rgba(124, 92, 255, .12), transparent 32%),
+        linear-gradient(145deg, rgba(16, 29, 57, .98), rgba(8, 17, 37, .98));
+}
+.merge-result-panel::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #35c8f4, #647cff 52%, #a477ff);
+    box-shadow: 0 0 22px rgba(91, 140, 255, .35);
+}
+.merge-result-panel > .section-heading {
+    align-items: center;
+    gap: 20px;
+    margin: 0 0 20px;
+    padding: 4px 0 18px;
+    border-bottom: 1px solid rgba(139, 159, 255, .16);
+}
+.merge-result-panel > .section-heading .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 9px;
+    padding: 6px 10px;
+    border: 1px solid rgba(83, 190, 255, .28);
+    border-radius: 999px;
+    color: #8bdcff;
+    background: rgba(37, 132, 205, .12);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .13em;
+}
+.merge-result-panel > .section-heading .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #50d5ff;
+    box-shadow: 0 0 10px rgba(80, 213, 255, .75);
+}
+.merge-result-panel > .section-heading h2 {
+    margin: 0 0 7px;
+    color: #f2f6ff;
+    font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+    font-weight: 800;
+    letter-spacing: -.045em;
+}
+.merge-result-panel > .section-heading p {
+    margin: 0;
+    color: #aab9d8;
+    font-size: .9rem;
+}
+.merge-result-panel .download-cleaned-form {
+    flex: 0 0 auto;
+}
+.merge-result-panel .download-chart-button {
+    min-height: 42px;
+    padding: 10px 16px;
+    border-radius: 11px;
+}
+.merge-result-panel .report-actions {
+    margin: 0 0 16px;
+}
+.merge-result-panel .report-actions .download-chart-button {
+    background: linear-gradient(135deg, #273b68, #354b83);
+    border: 1px solid rgba(153, 177, 255, .28);
+    box-shadow: 0 5px 0 #1a2b50, 0 12px 22px rgba(0, 0, 0, .18), inset 0 1px rgba(255,255,255,.13);
+}
+.merge-result-panel .merge-stat-card,
+.merge-result-panel .merge-summary-item {
+    border-color: rgba(139, 159, 255, .18);
+    background: linear-gradient(145deg, rgba(27, 43, 78, .92), rgba(14, 26, 52, .96));
+    box-shadow: 0 10px 22px rgba(0, 0, 0, .16), inset 0 1px rgba(255,255,255,.045);
+}
+.merge-result-panel .merge-stat-card span,
+.merge-result-panel .merge-summary-label {
+    color: #9eafd2;
+}
+.merge-result-panel .merge-stat-card strong {
+    color: #f0f4ff;
+    font-size: 1.45rem;
+}
+.merge-result-panel .merge-summary-value {
+    color: #dce6ff;
+}
+.merge-result-panel .preview-filter-bar {
+    border-color: rgba(139, 159, 255, .18);
+    background: rgba(10, 21, 44, .82);
+}
+.merge-result-panel .preview-filter-bar label {
+    color: #aebde0;
+}
+.merge-result-panel .preview-filter-bar select,
+.merge-result-panel .preview-filter-bar input {
+    border-color: rgba(139, 159, 255, .24);
+    background: #101f40;
+    color: #edf3ff;
+}
+.merge-result-panel .preview-filter-bar input::placeholder {
+    color: #8294bb;
+}
+.merge-result-panel .table-wrapper {
+    border: 1px solid rgba(139, 159, 255, .18);
+    border-radius: 13px;
+    overflow: auto;
+}
+.merge-result-panel .table-footer {
+    color: #94a8ce;
+}
+@media (max-width: 700px) {
+    .merge-result-panel > .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .merge-result-panel .download-cleaned-form,
+    .merge-result-panel .download-cleaned-form button {
+        width: 100%;
+    }
+}
