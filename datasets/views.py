@@ -30,6 +30,37 @@ def _column_choices(df):
     return columns, numeric_columns
 
 
+
+def _generate_automatic_charts(df):
+    """Generate charts from the cleaned dataset without manual column selection."""
+    numeric = [str(c) for c in df.columns if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])]
+    categorical = [str(c) for c in df.columns if str(c) not in numeric and df[c].nunique(dropna=True) > 1]
+    charts = []
+    if categorical:
+        for y in numeric[:6]:
+            try:
+                x = categorical[0]
+                result = generate_selected_data(df=df, x_column=x, y_column=y, aggregation="mean", category_column=None)
+                url = generate_chart(df=df, result=result, x_column=x, y_column=y, chart_type="bar", chart_title=f"{y} by {x}", aggregation="mean")
+                charts.append({"title": f"{y} by {x}", "type": "Bar chart", "url": url, "x_column": x, "y_column": y})
+            except (ValueError, TypeError) as error:
+                logger.info("Automatic bar chart skipped for %s: %s", y, error)
+    for column in numeric[:6]:
+        try:
+            url = generate_chart(df=df, result=df[[column]], x_column=column, y_column=column, chart_type="histogram", chart_title=f"{column} distribution")
+            charts.append({"title": f"{column} distribution", "type": "Histogram", "url": url, "x_column": column, "y_column": column})
+        except (ValueError, TypeError) as error:
+            logger.info("Automatic histogram skipped for %s: %s", column, error)
+    if len(numeric) >= 2:
+        try:
+            x, y = numeric[:2]
+            url = generate_chart(df=df, result=df, x_column=x, y_column=y, chart_type="heatmap", chart_title="Numeric Data Correlation")
+            charts.append({"title": "Numeric Data Correlation", "type": "Heatmap", "url": url, "x_column": x, "y_column": y})
+        except (ValueError, TypeError) as error:
+            logger.info("Automatic heatmap skipped: %s", error)
+    return charts[:12]
+
+
 def home(request):
     context = {
         "form": DatasetUploadForm(),
@@ -41,7 +72,7 @@ def home(request):
         "chart_url": None,
         "merge_result": None,
         "merge_preview": None,
-        "cleaned_data_json": None,
+        "cleaned_data_json": None,\n        "auto_charts": [],
     }
     dataset = None
     latest_dataset = Dataset.objects.order_by("-created_at").first()
@@ -56,7 +87,7 @@ def home(request):
             records = preview["records"]
             if isinstance(records, str):
                 records = json.loads(records)
-            context["merge_result"] = stats
+            context["merge_result"] = stats\n            context["auto_charts"] = _generate_automatic_charts(merged_df)
             context["merge_preview"] = {
                 "columns": preview["columns"],
                 "records": records,
