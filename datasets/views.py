@@ -89,6 +89,29 @@ def home(request):
             if isinstance(records, str):
                 records = json.loads(records)
             context["merge_result"] = stats
+            numeric_columns = [
+                str(column) for column in merged_df.columns
+                if pd.api.types.is_numeric_dtype(merged_df[column])
+                and not pd.api.types.is_bool_dtype(merged_df[column])
+            ]
+            categorical_columns = [
+                str(column) for column in merged_df.columns
+                if str(column) not in numeric_columns
+            ]
+            context["dashboard_insights"] = {
+                "total_records": len(merged_df),
+                "total_columns": len(merged_df.columns),
+                "numeric_columns": len(numeric_columns),
+                "categorical_columns": len(categorical_columns),
+                "unique_values": int(sum(merged_df[column].nunique(dropna=True) for column in merged_df.columns)),
+                "quality_score": stats["data_quality_score"],
+                "quality_label": (
+                    "Excellent" if stats["data_quality_score"] >= 90
+                    else "Good" if stats["data_quality_score"] >= 75
+                    else "Needs review"
+                ),
+                "rows_removed": stats["rows_before"] - stats["rows_after"],
+            }
             context["auto_charts"] = _generate_automatic_charts(merged_df)
             context["merge_preview"] = {
                 "columns": preview["columns"],
