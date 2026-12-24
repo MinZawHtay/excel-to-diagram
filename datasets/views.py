@@ -6,7 +6,7 @@ from xml.sax.saxutils import escape
 import pandas as pd
 
 from django.http import FileResponse, Http404
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 
 from .models import Dataset
@@ -226,9 +226,9 @@ def _build_data_insights(df):
 def download_insights_pdf(request):
     if request.method != "POST":
         raise Http404("Submit the temporary cleaned dataset to export a report.")
-    raw_payload = request.POST.get("cleaned_data_json", "")
+    raw_payload = request.POST.get("cleaned_data_json") or request.session.get("vizora_cleaned_data", "")
     if not raw_payload or len(raw_payload.encode("utf-8")) > MAX_TEMP_CHART_PAYLOAD:
-        raise Http404("The temporary cleaned dataset is unavailable. Please run Merge & Clean again.")
+        raise Http404("The temporary cleaned dataset is unavailable. Please upload and clean your files again.")
     try:
         records = json.loads(raw_payload)
         if not isinstance(records, list) or not records or len(records) > MAX_CHART_ROWS:
@@ -518,10 +518,144 @@ WORKSPACE_PAGES = {
 }
 
 
+def _get_workspace_dataframe(request):
+    """Load the short-lived cleaned dataset from the user's Django session."""
+    raw_payload = request.session.get("vizora_cleaned_data")
+    if not raw_payload:
+        return None, None
+    if len(raw_payload.encode("utf-8")) > MAX_TEMP_CHART_PAYLOAD:
+        request.session.pop("vizora_cleaned_data", None)
+        request.session.pop("vizora_merge_stats", None)
+        return None, None
+    try:
+        records = json.loads(raw_payload)
+        if not isinstance(records, list) or not records or len(records) > MAX_CHART_ROWS:
+            raise ValueError("Invalid temporary dataset.")
+        df = pd.DataFrame.from_records(records)
+        if df.empty or df.shape[1] > MAX_CHART_COLUMNS:
+            raise ValueError("Invalid temporary dataset dimensions.")
+        return df, raw_payload
+    except (ValueError, TypeError, json.JSONDecodeError):
+        request.session.pop("vizora_cleaned_data", None)
+        request.session.pop("vizora_merge_stats", None)
+        return None, None
+
+
+def upload_files(request):
+    if request.method != "POST":
+        return render(request, "datasets/workspace_page.html", {
+            "active_page": "upload", "page_title": WORKSPACE_PAGES["upload"],
+            "has_dataset": bool(request.session.get("vizora_cleaned_data")),
+        })
+
+    files = request.FILES.getlist("files")
+    if len(files) < 2:
+        messages.error(request, "Please select at least two project files.")
+        return redirect("upload")
+
+    try:
+        merged_df, stats = build_merged_dataset(
+            files, duplicate_columns=request.POST.get("duplicate_columns", "").strip()
+        )
+        raw_payload = merged_df.to_json(orient="records", date_format="iso")
+        if len(raw_payload.encode("utf-8")) > MAX_TEMP_CHART_PAYLOAD:
+            raise ValueError("The cleaned dataset is too large for temporary workspace processing. Please reduce the file size or row count.")
+
+        # Session-only processing: no uploaded source workbook is written to Dataset storage.
+        request.session["vizora_cleaned_data"] = raw_payload
+        request.session["vizora_merge_stats"] = stats
+        request.session.set_expiry(30 * 60)
+        request.session.modified = True
+        messages.success(request, "Files merged and cleaned. Review your Cleaning Report.")
+        return redirect("cleaning_report")
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect("upload")
+    except Exception:
+        logger.exception("Multi-file merge and cleaning failed")
+        messages.error(request, "Unable to process these files. Check the file formats and try again.")
+        return redirect("upload")
+
+
 def workspace_page(request, page):
     if page not in WORKSPACE_PAGES:
         raise Http404("Workspace page not found.")
-    return render(request, "datasets/workspace_page.html", {
+
+    df, raw_payload = _get_workspace_dataframe(request)
+    stats = request.session.get("vizora_merge_stats") or {}
+    context = {
         "active_page": page,
         "page_title": WORKSPACE_PAGES[page],
-    })
+        "has_dataset": df is not None,
+        "merge_result": stats,
+    }
+
+    if df is not None:
+        columns, numeric_columns = _column_choices(df)
+        context["dashboard_insights"] = {
+            "total_records": len(df),
+            "total_columns": len(df.columns),
+            "numeric_columns": len(numeric_columns),
+            "categorical_columns": len(columns) - len(numeric_columns),
+            "unique_values": int(sum(df[col].nunique(dropna=True) for col in df.columns)),
+            "quality_score": stats.get("data_quality_score", 0),
+            "quality_label": (
+                "Excellent" if stats.get("data_quality_score", 0) >= 90
+                else "Good" if stats.get("data_quality_score", 0) >= 75
+                else "Needs review"
+            ),
+            "rows_removed": stats.get("rows_before", len(df)) - stats.get("rows_after", len(df)),
+        }
+        context["preview"] = {
+            "columns": columns,
+            "records": df.head(100).astype(object).where(pd.notna(df.head(100)), None).to_dict(orient="records"),
+            "total_rows": len(df),
+            "total_columns": len(columns),
+        }
+
+        if page == "cleaning":
+            context["missing_by_column"] = [
+                {"name": str(col), "missing": int(df[col].isna().sum())}
+                for col in df.columns if df[col].isna().any()
+            ]
+        elif page == "insights":
+            context["ai_insights"] = _build_data_insights(df)
+        elif page == "charts":
+            context["auto_charts"] = _generate_automatic_charts(df)
+            chart_form = ColumnSelectionForm(columns=columns, numeric_columns=numeric_columns)
+            if request.method == "POST":
+                chart_form = ColumnSelectionForm(
+                    request.POST, columns=columns, numeric_columns=numeric_columns
+                )
+                if chart_form.is_valid():
+                    values = chart_form.cleaned_data
+                    result = generate_selected_data(
+                        df=df, x_column=values["x_column"],
+                        y_column=values["y_column"],
+                        aggregation=values["aggregation"],
+                        category_column=values["category_column"] or None,
+                    )
+                    context["custom_chart_url"] = generate_chart(
+                        df=df, result=result,
+                        x_column=values["x_column"], y_column=values["y_column"],
+                        chart_type=values["chart_type"],
+                        chart_title=values["chart_title"],
+                        category_column=values["category_column"] or None,
+                        aggregation=values["aggregation"],
+                    )
+                    context["chart_form"] = chart_form
+                else:
+                    messages.error(request, "Please check your chart settings.")
+            else:
+                context["chart_form"] = chart_form
+
+    return render(request, "datasets/workspace_page.html", context)
+
+
+def clear_workspace(request):
+    if request.method != "POST":
+        raise Http404("Use POST to clear the temporary workspace.")
+    request.session.pop("vizora_cleaned_data", None)
+    request.session.pop("vizora_merge_stats", None)
+    messages.success(request, "Temporary workspace data cleared.")
+    return redirect("dashboard")
