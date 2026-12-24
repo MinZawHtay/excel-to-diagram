@@ -3513,3 +3513,29 @@ body {
     .workspace-page-card { min-height: 160px; }
     .workspace-intro-panel { padding: 22px; }
 }
+
+/* FIX: prevent 3D panel layers from compositing over generated chart images */
+.panel:has(.chart-image-wrapper)::before {
+    display: none !important;
+}
+.panel:has(.chart-image-wrapper) .chart-image-wrapper {
+    position: relative;
+    z-index: 5;
+    isolation: isolate;
+    overflow: hidden;
+    background: #ffffff;
+    transform: none !important;
+}
+.panel:has(.chart-image-wrapper) .chart-image-wrapper img,
+.chart-image-wrapper .generated-chart-image {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    transform: none !important;
+    opacity: 1;
+    filter: none;
+    mix-blend-mode: normal;
+}
