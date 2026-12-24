@@ -43,24 +43,28 @@
 
             <span class="nav-label">WORKSPACE</span>
 
-            <a href="{% url 'home' %}" class="nav-item active">
+            <a href="{% url 'dashboard' %}" class="nav-item">
                 <span>▦</span> Dashboard
             </a>
 
-            <a href="#merge-section" class="nav-item">
+            <a href="{% url 'upload' %}" class="nav-item">
                 <span>⇧</span> Upload Project Files
             </a>
 
-            <a href="#merge-section" class="nav-item">
-                <span>⇄</span> Auto Clean
+            <a href="{% url 'cleaning_report' %}" class="nav-item">
+                <span>⇄</span> Cleaning Report
             </a>
 
-            <a href="#preview-section" class="nav-item">
-                <span>▤</span> Data Preview
+            <a href="{% url 'data_insights' %}" class="nav-item">
+                <span>◈</span> Data Insights
             </a>
 
-            <a href="#builder-section" class="nav-item">
-                <span>◈</span> Chart Builder
+            <a href="{% url 'charts' %}" class="nav-item">
+                <span>▤</span> Charts
+            </a>
+
+            <a href="{% url 'export' %}" class="nav-item">
+                <span>↓</span> Export
             </a>
 
         </nav>
