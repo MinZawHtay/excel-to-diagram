@@ -486,9 +486,9 @@ def home(request):
 def download_merged(request):
     if request.method != "POST":
         raise Http404("Submit the temporary cleaned dataset to download it.")
-    raw_payload = request.POST.get("cleaned_data_json", "")
+    raw_payload = request.POST.get("cleaned_data_json") or request.session.get("vizora_cleaned_data", "")
     if not raw_payload or len(raw_payload.encode("utf-8")) > MAX_TEMP_CHART_PAYLOAD:
-        raise Http404("The temporary cleaned dataset is unavailable. Please run Merge & Clean again.")
+        raise Http404("The temporary cleaned dataset is unavailable. Please upload and clean your files again.")
     try:
         records = json.loads(raw_payload)
         if not isinstance(records, list) or len(records) > MAX_CHART_ROWS:
