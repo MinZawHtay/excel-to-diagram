@@ -33,34 +33,167 @@ def _column_choices(df):
 
 
 def _generate_automatic_charts(df):
-    """Generate charts from the cleaned dataset without manual column selection."""
-    numeric = [str(c) for c in df.columns if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])]
-    categorical = [str(c) for c in df.columns if str(c) not in numeric and df[c].nunique(dropna=True) > 1]
-    charts = []
-    if categorical:
-        for y in numeric[:6]:
-            try:
-                x = categorical[0]
-                result = generate_selected_data(df=df, x_column=x, y_column=y, aggregation="mean", category_column=None)
-                url = generate_chart(df=df, result=result, x_column=x, y_column=y, chart_type="bar", chart_title=f"{y} by {x}", aggregation="mean")
-                charts.append({"title": f"{y} by {x}", "type": "Bar chart", "url": url, "x_column": x, "y_column": y})
-            except (ValueError, TypeError) as error:
-                logger.info("Automatic bar chart skipped for %s: %s", y, error)
-    for column in numeric[:6]:
-        try:
-            url = generate_chart(df=df, result=df[[column]], x_column=column, y_column=column, chart_type="histogram", chart_title=f"{column} distribution")
-            charts.append({"title": f"{column} distribution", "type": "Histogram", "url": url, "x_column": column, "y_column": column})
-        except (ValueError, TypeError) as error:
-            logger.info("Automatic histogram skipped for %s: %s", column, error)
-    if len(numeric) >= 2:
-        try:
-            x, y = numeric[:2]
-            url = generate_chart(df=df, result=df, x_column=x, y_column=y, chart_type="heatmap", chart_title="Numeric Data Correlation")
-            charts.append({"title": "Numeric Data Correlation", "type": "Heatmap", "url": url, "x_column": x, "y_column": y})
-        except (ValueError, TypeError) as error:
-            logger.info("Automatic heatmap skipped: %s", error)
-    return charts[:12]
+    """
+    Select a balanced set of useful charts from the cleaned dataset.
 
+    Prefer low-cardinality business dimensions for comparisons, detect likely
+    date columns for trends, and avoid treating identifier-like columns as
+    meaningful categories. All decisions are deterministic and local.
+    """
+    if df is None or df.empty:
+        return []
+
+    numeric = [
+        str(column) for column in df.columns
+        if pd.api.types.is_numeric_dtype(df[column])
+        and not pd.api.types.is_bool_dtype(df[column])
+    ]
+
+    date_columns = []
+    categorical = []
+    for column in df.columns:
+        name = str(column)
+        series = df[column]
+        if name in numeric or pd.api.types.is_bool_dtype(series):
+            continue
+
+        lowered = name.lower()
+        date_name = any(token in lowered for token in (
+            "date", "time", "month", "year", "period"
+        ))
+        parsed = pd.to_datetime(series, errors="coerce")
+        parse_ratio = float(parsed.notna().mean()) if len(series) else 0.0
+        if date_name and parse_ratio >= 0.65:
+            date_columns.append(name)
+            continue
+
+        unique_count = int(series.nunique(dropna=True))
+        unique_ratio = unique_count / max(len(series), 1)
+        identifier_name = any(token in lowered for token in (
+            "id", "code", "uuid", "email", "phone", "serial"
+        ))
+        if (
+            not identifier_name
+            and 2 <= unique_count <= 20
+            and unique_ratio <= 0.35
+        ):
+            categorical.append(name)
+
+    charts = []
+
+    def add_chart(title, chart_type, x_column, y_column, build):
+        try:
+            url = build()
+            charts.append({
+                "title": title,
+                "type": chart_type,
+                "url": url,
+                "x_column": x_column,
+                "y_column": y_column,
+            })
+        except (ValueError, TypeError, KeyError) as error:
+            logger.info("Automatic %s chart skipped (%s / %s): %s",
+                        chart_type, x_column, y_column, error)
+
+    # Date trends: sort chronologically before grouping so line charts follow time.
+    if date_columns and numeric:
+        date_column = date_columns[0]
+        working = df.copy()
+        working[date_column] = pd.to_datetime(
+            working[date_column], errors="coerce"
+        )
+        working = working.dropna(subset=[date_column]).sort_values(date_column)
+        if not working.empty:
+            for measure in numeric[:2]:
+                add_chart(
+                    f"{measure} over time",
+                    "Line chart",
+                    date_column,
+                    measure,
+                    lambda working=working, date_column=date_column, measure=measure: generate_chart(
+                        df=working,
+                        result=generate_selected_data(
+                            df=working, x_column=date_column,
+                            y_column=measure, aggregation="sum"
+                        ),
+                        x_column=date_column, y_column=measure,
+                        chart_type="line",
+                        chart_title=f"{measure} over time",
+                        aggregation="sum",
+                    ),
+                )
+
+    # Compare numeric measures across meaningful business categories.
+    for dimension in categorical[:2]:
+        for measure in numeric[:2]:
+            add_chart(
+                f"Average {measure} by {dimension}",
+                "Bar chart",
+                dimension,
+                measure,
+                lambda dimension=dimension, measure=measure: generate_chart(
+                    df=df,
+                    result=generate_selected_data(
+                        df=df, x_column=dimension, y_column=measure,
+                        aggregation="mean"
+                    ),
+                    x_column=dimension, y_column=measure,
+                    chart_type="bar",
+                    chart_title=f"Average {measure} by {dimension}",
+                    aggregation="mean",
+                ),
+            )
+
+    # Show the distribution of a small number of numeric measures.
+    for column in numeric[:3]:
+        add_chart(
+            f"{column} distribution",
+            "Histogram",
+            column,
+            column,
+            lambda column=column: generate_chart(
+                df=df, result=df[[column]],
+                x_column=column, y_column=column,
+                chart_type="histogram",
+                chart_title=f"{column} distribution",
+            ),
+        )
+
+    # Reveal relationships between numeric measures when at least two exist.
+    if len(numeric) >= 2:
+        x_column, y_column = numeric[:2]
+        add_chart(
+            f"{y_column} vs {x_column}",
+            "Scatter plot",
+            x_column,
+            y_column,
+            lambda: generate_chart(
+                df=df, result=df,
+                x_column=x_column, y_column=y_column,
+                chart_type="scatter",
+                chart_title=f"{y_column} vs {x_column}",
+            ),
+        )
+
+    # Correlation is useful with several measures; avoid redundant tiny heatmaps.
+    if len(numeric) >= 3:
+        first_numeric = numeric[:12]
+        numeric_df = df[first_numeric]
+        add_chart(
+            "Numeric data correlation",
+            "Heatmap",
+            first_numeric[0],
+            first_numeric[1],
+            lambda: generate_chart(
+                df=numeric_df, result=numeric_df,
+                x_column=first_numeric[0], y_column=first_numeric[1],
+                chart_type="heatmap",
+                chart_title="Numeric Data Correlation",
+            ),
+        )
+
+    # Keep the dashboard concise and avoid showing many near-identical charts.
+    return charts[:10]
 
 
 def _build_data_insights(df):
