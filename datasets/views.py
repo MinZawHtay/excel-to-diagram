@@ -506,3 +506,22 @@ def download_merged(request):
         output, as_attachment=True, filename="vizora-cleaned-merged-data.xlsx",
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+
+
+WORKSPACE_PAGES = {
+    "dashboard": "Dashboard",
+    "upload": "Upload Project Files",
+    "cleaning": "Cleaning Report",
+    "insights": "Data Insights",
+    "charts": "Charts",
+    "export": "Export",
+}
+
+
+def workspace_page(request, page):
+    if page not in WORKSPACE_PAGES:
+        raise Http404("Workspace page not found.")
+    return render(request, "datasets/workspace_page.html", {
+        "active_page": page,
+        "page_title": WORKSPACE_PAGES[page],
+    })
