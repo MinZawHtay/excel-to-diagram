@@ -10,51 +10,62 @@
 <body>
 <div class="app-layout">
   <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-icon"><strong style="font-size:27px;color:#00d4ff">V</strong></div>
-      <div><h2>Vizora</h2><span>Turn Data Into Visual Stories</span></div>
-    </div>
+    <div class="brand"><div class="brand-icon"><strong style="font-size:27px;color:#00d4ff">V</strong></div><div><h2>Vizora</h2><span>Turn Data Into Visual Stories</span></div></div>
     <nav class="sidebar-nav">
       <span class="nav-label">WORKSPACE</span>
-      <a href="{% url 'dashboard' %}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"><span>▦</span> Dashboard</a>
-      <a href="{% url 'upload' %}" class="nav-item {% if active_page == 'upload' %}active{% endif %}"><span>⇧</span> Upload Files</a>
-      <a href="{% url 'cleaning_report' %}" class="nav-item {% if active_page == 'cleaning' %}active{% endif %}"><span>⇄</span> Cleaning Report</a>
-      <a href="{% url 'data_insights' %}" class="nav-item {% if active_page == 'insights' %}active{% endif %}"><span>◈</span> Data Insights</a>
-      <a href="{% url 'charts' %}" class="nav-item {% if active_page == 'charts' %}active{% endif %}"><span>▥</span> Charts</a>
-      <a href="{% url 'export' %}" class="nav-item {% if active_page == 'export' %}active{% endif %}"><span>↓</span> Export</a>
+      <a href="{% url 'dashboard' %}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">▦ Dashboard</a>
+      <a href="{% url 'upload' %}" class="nav-item {% if active_page == 'upload' %}active{% endif %}">⇧ Upload Project Files</a>
+      <a href="{% url 'cleaning_report' %}" class="nav-item {% if active_page == 'cleaning' %}active{% endif %}">⇄ Cleaning Report</a>
+      <a href="{% url 'data_insights' %}" class="nav-item {% if active_page == 'insights' %}active{% endif %}">◈ Data Insights</a>
+      <a href="{% url 'charts' %}" class="nav-item {% if active_page == 'charts' %}active{% endif %}">▥ Charts</a>
+      <a href="{% url 'export' %}" class="nav-item {% if active_page == 'export' %}active{% endif %}">↓ Export</a>
     </nav>
-    <div class="sidebar-footer"><div class="footer-icon">⚡</div><div><strong>Vizora Workspace</strong><span>Multi-page experience</span></div></div>
+    <div class="sidebar-footer"><div class="footer-icon">⚡</div><div><strong>Vizora Workspace</strong><span>Temporary session processing</span></div></div>
   </aside>
   <main class="main-content">
-    <header class="topbar">
-      <div><span class="breadcrumb">Workspace / {{ page_title }}</span><h1>{{ page_title }}</h1></div>
-      <div class="topbar-right"><span class="status-indicator"></span> Workspace</div>
-    </header>
+    <header class="topbar"><div><span class="breadcrumb">Workspace / {{ page_title }}</span><h1>{{ page_title }}</h1></div><div class="topbar-right"><span class="status-indicator"></span>{% if has_dataset %}Dataset ready{% else %}Waiting for files{% endif %}</div></header>
     <div class="page-content">
       {% if messages %}<div class="messages-container">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+
       {% if active_page == 'dashboard' %}
-        <section class="welcome-section"><div><span class="eyebrow">VIZORA WORKSPACE</span><h2>Your data workflow, organized.</h2><p>Move through each stage on its own page. Your workflow starts with one upload.</p></div><div class="welcome-icon">📊</div></section>
-        <div class="workspace-page-grid">
-          <a class="workspace-page-card" href="{% url 'upload' %}"><span>01 · START HERE</span><h3>Upload Project Files</h3><p>Upload all related Excel and CSV files together.</p><b>Open upload →</b></a>
-          <a class="workspace-page-card" href="{% url 'cleaning_report' %}"><span>02 · REVIEW</span><h3>Cleaning Report</h3><p>Review merged records, missing values, duplicates and removed columns.</p><b>View report →</b></a>
-          <a class="workspace-page-card" href="{% url 'data_insights' %}"><span>03 · UNDERSTAND</span><h3>Data Insights</h3><p>Explore dataset health, key metrics and detected patterns.</p><b>Explore insights →</b></a>
-          <a class="workspace-page-card" href="{% url 'charts' %}"><span>04 · VISUALIZE</span><h3>Charts</h3><p>Explore automatic visualizations and build your own charts.</p><b>Open charts →</b></a>
-          <a class="workspace-page-card" href="{% url 'export' %}"><span>05 · FINISH</span><h3>Export</h3><p>Download your cleaned workbook and analysis reports.</p><b>Open exports →</b></a>
-        </div>
+        <section class="welcome-section"><div><span class="eyebrow">VIZORA WORKSPACE</span><h2>Your data workflow, organized.</h2><p>Upload your project files once. Review cleaning, insights, charts and exports on separate pages.</p><a class="primary-button workspace-action-link" href="{% url 'upload' %}">Start with project files →</a></div><div class="welcome-icon">📊</div></section>
+        {% if has_dataset %}
+          <section class="smart-insights"><div class="smart-insights-heading"><div><span class="eyebrow">CURRENT WORKSPACE</span><h3>Cleaned dataset overview</h3><p>Your temporary dataset is available across these pages.</p></div><div class="quality-score"><strong>{{ dashboard_insights.quality_score }}<small>/100</small></strong><span>{{ dashboard_insights.quality_label }}</span></div></div>
+          <div class="smart-kpi-grid"><article class="smart-kpi-card"><span>Records</span><strong>{{ dashboard_insights.total_records }}</strong></article><article class="smart-kpi-card"><span>Columns</span><strong>{{ dashboard_insights.total_columns }}</strong></article><article class="smart-kpi-card"><span>Numeric columns</span><strong>{{ dashboard_insights.numeric_columns }}</strong></article><article class="smart-kpi-card"><span>Rows removed</span><strong>{{ dashboard_insights.rows_removed }}</strong></article></div></section>
+        {% else %}<section class="panel workspace-intro-panel"><h2>No active dataset yet</h2><p>Start by uploading all related project files together. Vizora will process them once and keep the cleaned result temporarily available while you move between pages.</p><a class="primary-button workspace-action-link" href="{% url 'upload' %}">Upload files →</a></section>{% endif %}
+        <div class="workspace-page-grid"><a class="workspace-page-card" href="{% url 'upload' %}"><span>01 · START</span><h3>Upload Project Files</h3><p>Choose all related Excel or CSV files at once.</p><b>Open upload →</b></a><a class="workspace-page-card" href="{% url 'cleaning_report' %}"><span>02 · REVIEW</span><h3>Cleaning Report</h3><p>Review merge statistics and data quality.</p><b>View report →</b></a><a class="workspace-page-card" href="{% url 'data_insights' %}"><span>03 · UNDERSTAND</span><h3>Data Insights</h3><p>Explore automated summaries and patterns.</p><b>Explore insights →</b></a><a class="workspace-page-card" href="{% url 'charts' %}"><span>04 · VISUALIZE</span><h3>Charts</h3><p>Review automatic charts and create custom charts.</p><b>Open charts →</b></a><a class="workspace-page-card" href="{% url 'export' %}"><span>05 · FINISH</span><h3>Export</h3><p>Download your cleaned workbook and PDF report.</p><b>Open exports →</b></a></div>
+
       {% elif active_page == 'upload' %}
-        <section class="panel workspace-intro-panel"><span class="eyebrow">STEP 01 · DATA PREPARATION</span><h2>Upload Project Files Once</h2><p>Upload all related Excel or CSV files together. The next stage will align matching columns, merge the files and prepare a cleaning report.</p><a class="primary-button workspace-action-link" href="{% url 'home' %}#merge-section">Open upload form →</a></section>
+        <section class="panel workspace-intro-panel"><span class="eyebrow">STEP 01 · DATA PREPARATION</span><h2>Upload all project files once</h2><p>Select the related Excel and CSV files together. Vizora will align matching columns, merge records, check duplicates and prepare your cleaning report automatically.</p>
+        <form method="POST" enctype="multipart/form-data" class="merge-form">{% csrf_token %}<label for="workspace-files" class="merge-upload-area"><span class="merge-upload-icon">⇧</span><strong>Select project files</strong><span>Choose at least 2 Excel or CSV files</span><small>XLSX · XLS · CSV · Up to 10 files · 10 MB each</small><span id="workspace-file-names" class="merge-file-list">No files selected</span></label><input id="workspace-files" type="file" name="files" accept=".xlsx,.xls,.csv" multiple required class="merge-file-input"><div class="merge-note"><strong>Automatic processing</strong><span>No manual column mapping. Uploaded files are processed in memory and are not saved as permanent Dataset records. The cleaned result is kept in a short-lived session for 30 minutes.</span></div><button type="submit" class="primary-button merge-submit-button">Merge & Clean Files →</button></form></section>
+
       {% elif active_page == 'cleaning' %}
-        <section class="panel workspace-intro-panel"><span class="eyebrow">STEP 02 · QUALITY REVIEW</span><h2>Cleaning Report</h2><p>Review duplicate checks, missing values, empty columns and the before/after record counts for your combined dataset.</p><a class="primary-button workspace-action-link" href="{% url 'home' %}#merge-section">Go to current data workflow →</a></section>
+        {% if has_dataset %}<section class="panel merge-result-panel"><div class="section-heading"><div><span class="eyebrow">STEP 02 · QUALITY REVIEW</span><h2>Cleaning Report</h2><p>{{ merge_result.files_merged }} source files processed.</p></div><span class="step-badge">COMPLETED</span></div>
+        <div class="merge-stats-grid"><div class="merge-stat-card"><span>Rows before</span><strong>{{ merge_result.rows_before }}</strong></div><div class="merge-stat-card"><span>Rows after</span><strong>{{ merge_result.rows_after }}</strong></div><div class="merge-stat-card"><span>Duplicates removed</span><strong>{{ merge_result.duplicates_removed }}</strong></div><div class="merge-stat-card"><span>Missing cells filled</span><strong>{{ merge_result.missing_filled }}</strong></div><div class="merge-stat-card"><span>Empty columns removed</span><strong>{{ merge_result.empty_columns_removed }}</strong></div><div class="merge-stat-card"><span>Missing cells remaining</span><strong>{{ merge_result.missing_after }}</strong></div></div>
+        <div class="merge-file-summary"><div class="merge-summary-item"><span class="merge-summary-label">Included files</span><strong class="merge-summary-value">{{ merge_result.file_names|join:", " }}</strong></div><div class="merge-summary-item"><span class="merge-summary-label">Duplicate check columns</span><strong class="merge-summary-value">{{ merge_result.duplicate_columns|join:", "|default:"Not specified" }}</strong></div><div class="merge-summary-item"><span class="merge-summary-label">Removed empty columns</span><strong class="merge-summary-value">{{ merge_result.empty_column_names|join:", "|default:"None" }}</strong></div></div>
+        <h3>Cleaned data preview</h3><div class="table-wrapper"><table class="data-table"><thead><tr>{% for col in preview.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>{% for row in preview.records %}<tr>{% for col in preview.columns %}<td>{{ row|get_item:col|default:"—" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div><p class="table-footer">Showing up to 100 of {{ preview.total_rows }} records.</p><a class="primary-button workspace-action-link" href="{% url 'data_insights' %}">Continue to Data Insights →</a></section>
+        {% else %}<section class="panel workspace-intro-panel"><h2>No cleaned dataset found</h2><p>Upload your project files first to generate the cleaning report.</p><a class="primary-button workspace-action-link" href="{% url 'upload' %}">Go to Upload →</a></section>{% endif %}
+
       {% elif active_page == 'insights' %}
-        <section class="panel workspace-intro-panel"><span class="eyebrow">STEP 03 · UNDERSTAND YOUR DATA</span><h2>Data Insights</h2><p>Explore dataset health, key performance indicators and automatically detected numeric and categorical patterns.</p><a class="primary-button workspace-action-link" href="{% url 'home' %}#merge-result-section">View current insights →</a></section>
+        {% if has_dataset %}<section class="smart-insights"><div class="smart-insights-heading"><div><span class="eyebrow">STEP 03 · AUTOMATED ANALYSIS</span><h3>Dataset Health & Insights</h3><p>Calculated locally from your cleaned data.</p></div><div class="quality-score"><strong>{{ dashboard_insights.quality_score }}<small>/100</small></strong><span>{{ dashboard_insights.quality_label }}</span></div></div><div class="smart-kpi-grid"><article class="smart-kpi-card"><span>Total records</span><strong>{{ dashboard_insights.total_records }}</strong></article><article class="smart-kpi-card"><span>Total columns</span><strong>{{ dashboard_insights.total_columns }}</strong></article><article class="smart-kpi-card"><span>Numeric columns</span><strong>{{ dashboard_insights.numeric_columns }}</strong></article><article class="smart-kpi-card"><span>Unique values</span><strong>{{ dashboard_insights.unique_values }}</strong></article></div></section>
+        <section class="panel"><h2>Patterns Vizora Found</h2><div class="ai-insights-list">{% for insight in ai_insights %}<article class="ai-insight-item"><strong>{{ insight.title }}</strong><p>{{ insight.detail }}</p></article>{% empty %}<p>No notable patterns found yet.</p>{% endfor %}</div><p>These are explainable statistical summaries generated locally. Your data is not sent to an external AI provider.</p></section><a class="primary-button workspace-action-link" href="{% url 'charts' %}">Continue to Charts →</a>
+        {% else %}<section class="panel workspace-intro-panel"><h2>Insights are not ready</h2><p>Upload project files to generate data insights.</p><a class="primary-button workspace-action-link" href="{% url 'upload' %}">Go to Upload →</a></section>{% endif %}
+
       {% elif active_page == 'charts' %}
-        <section class="panel workspace-intro-panel"><span class="eyebrow">STEP 04 · VISUALIZE</span><h2>Charts & Visualization</h2><p>Review automatically selected charts or configure a custom visualization with your own X-axis, Y-axis and chart type.</p><a class="primary-button workspace-action-link" href="{% url 'home' %}#automatic-analysis">Open chart workspace →</a></section>
+        {% if has_dataset %}<section class="panel"><span class="eyebrow">STEP 04 · AUTOMATIC VISUALIZATION</span><h2>Recommended charts</h2><p>Vizora selects chart types based on the available columns.</p><div class="workspace-page-grid">{% for chart in auto_charts %}<article class="workspace-page-card"><h3>{{ chart.title }}</h3><p>{{ chart.type }} · {{ chart.x_column }}{% if chart.y_column %} / {{ chart.y_column }}{% endif %}</p><img src="{{ chart.url }}" alt="{{ chart.title }}" style="width:100%;border-radius:12px"></article>{% empty %}<p>No suitable automatic charts were found in this dataset.</p>{% endfor %}</div></section>
+        <section class="panel"><h2>Custom Chart Builder</h2><form method="POST" class="column-form">{% csrf_token %}<div class="selection-grid">{% for field in chart_form %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors }}</div>{% endif %}</div>{% endfor %}</div><button type="submit" class="primary-button">Generate Chart →</button></form>{% if custom_chart_url %}<div class="chart-image-wrapper"><img src="{{ custom_chart_url }}" alt="Custom chart" class="generated-chart-image"></div>{% endif %}</section>
+        {% else %}<section class="panel workspace-intro-panel"><h2>No data to visualize</h2><p>Upload files first to generate charts.</p><a class="primary-button workspace-action-link" href="{% url 'upload' %}">Go to Upload →</a></section>{% endif %}
+
       {% elif active_page == 'export' %}
-        <section class="panel workspace-intro-panel"><span class="eyebrow">STEP 05 · DOWNLOAD</span><h2>Export Your Results</h2><p>Download the cleaned Excel workbook and a PDF report containing dataset insights and column profiles.</p><a class="primary-button workspace-action-link" href="{% url 'home' %}#merge-result-section">Open export options →</a></section>
+        {% if has_dataset %}<section class="panel workspace-intro-panel"><span class="eyebrow">STEP 05 · DOWNLOAD</span><h2>Your results are ready</h2><p>Export the cleaned workbook or a PDF report of your dataset profile and insights.</p><form method="POST" action="{% url 'download_merged' %}">{% csrf_token %}<button class="primary-button" type="submit">↓ Download Cleaned Excel</button></form><form method="POST" action="{% url 'download_insights_pdf' %}" style="margin-top:14px">{% csrf_token %}<button class="download-chart-button" type="submit">↓ Download Insights PDF</button></form><form method="POST" action="{% url 'clear_workspace' %}" style="margin-top:24px">{% csrf_token %}<button class="download-chart-button" type="submit">Clear temporary workspace data</button></form></section>
+        {% else %}<section class="panel workspace-intro-panel"><h2>Nothing to export yet</h2><p>Upload and clean your files first.</p><a class="primary-button workspace-action-link" href="{% url 'upload' %}">Go to Upload →</a></section>{% endif %}
       {% endif %}
       <footer class="page-footer">Vizora · Turn Data Into Visual Stories</footer>
     </div>
   </main>
 </div>
+<script>
+(function(){const input=document.getElementById('workspace-files');const output=document.getElementById('workspace-file-names');if(input&&output){input.addEventListener('change',()=>{output.textContent=input.files.length?Array.from(input.files).map(f=>f.name).join(' · '):'No files selected';});}})();
+</script>
 </body>
 </html>
