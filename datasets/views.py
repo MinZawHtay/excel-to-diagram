@@ -606,12 +606,17 @@ def workspace_page(request, page):
             ),
             "rows_removed": stats.get("rows_before", len(df)) - stats.get("rows_after", len(df)),
         }
+        preview_df = df.head(100).astype(object).where(pd.notna(df.head(100)), None)
         context["preview"] = {
             "columns": columns,
-            "records": df.head(100).astype(object).where(pd.notna(df.head(100)), None).to_dict(orient="records"),
+            "records": preview_df.to_dict(orient="records"),
             "total_rows": len(df),
             "total_columns": len(columns),
         }
+        # The template renders each row as a list of cell values.
+        # Pass rows explicitly; Django templates cannot reliably index dicts by
+        # a dynamically looped column name.
+        context["preview_rows"] = preview_df.values.tolist()
 
         if page == "cleaning":
             context["missing_by_column"] = [
